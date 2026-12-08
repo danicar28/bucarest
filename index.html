@@ -171,6 +171,17 @@
                     <input type="text" id="act-title" required placeholder="Es. Terme di Bucarest / Cena a Caru' cu Bere" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
 
+                <div class="grid grid-cols-2 gap-3 items-end">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Fine orario (opzionale)</label>
+                        <input type="time" id="act-until" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <label class="flex items-center gap-2 cursor-pointer select-none pb-2">
+                        <input type="checkbox" id="act-alt" class="w-4 h-4 text-blue-600 rounded border-slate-300">
+                        <span class="text-sm font-medium text-slate-700">È un'alternativa</span>
+                    </label>
+                </div>
+
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
@@ -180,6 +191,7 @@
                             <option value="trasporto">✈️ Volo / Trasporto</option>
                             <option value="relax">🧖‍♂️ Terme / Relax</option>
                             <option value="nightlife">🍸 Sera / Locali</option>
+                            <option value="shopping">🛍️ Shopping</option>
                         </select>
                     </div>
                     <div>
@@ -206,6 +218,19 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Note / Dettagli prenotazione</label>
                     <textarea id="act-notes" rows="2" placeholder="Orari ingresso, consigli, cosa portare..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">🚕 Spostamenti (metro / bus / taxi)</label>
+                    <textarea id="act-transport" rows="2" placeholder="Come arrivarci, tempi, alternative..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">👶 Per i bambini</label>
+                    <input type="text" id="act-kids" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">⚠️ Da prenotare / verificare</label>
+                    <input type="text" id="act-todo" placeholder="Es. PRENOTARE online; verificare orari" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
 
                 <label class="flex items-center gap-2 cursor-pointer select-none">
@@ -244,6 +269,8 @@
                         <option value="bus">🚌 Trasporti / Metro / Bolt</option>
                         <option value="coins">💱 Valuta (RON) & Pagamenti</option>
                         <option value="alert">📌 Numeri Utili / Consigli</option>
+                        <option value="food">🍽️ Dove mangiare</option>
+                        <option value="shop">🛍️ Shopping</option>
                     </select>
                 </div>
                 <div>
@@ -349,7 +376,7 @@
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                 <button type="button" onclick="resetToDefaultData()" class="px-3 py-2 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-xl transition">
-                    Ripristina Dati Excel Iniziali
+                    Sostituisci con il piano Excel
                 </button>
                 <div class="flex gap-2">
                     <button type="button" onclick="closeModal('config-modal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Chiudi</button>
@@ -387,46 +414,224 @@
         // =========================================================================
         // 2. DATI INIZIALI ESTRATTI DAL FILE EXCEL (Viaggio Bucarest 4-8 Gennaio)
         // =========================================================================
+        const HOTEL = `Mercure Bucharest City Center, Strada George Enescu 15-17, București`;
+        const act = (id, day, time, title, category, location, extra = {}) => ({
+            id, day, time, title, category, cost: 0, location, notes: '', booked: false,
+            image: '', until: '', transport: '', kids: '', todo: '', alt: false, ...extra
+        });
+
         const INITIAL_ITINERARY = [
-            // 4 GENNAIO
-            { id: 't1', day: '4 Gennaio', time: '09:30', title: 'Arrivo a Bucarest (Aeroporto Otopeni) & Transfer Centro', category: 'trasporto', cost: 15, location: 'Henri Coandă International Airport', notes: 'Treno diretto per Gara de Nord (5.5 RON) oppure Bolt/Uber verso il centro.', booked: true },
-            { id: 't2', day: '4 Gennaio', time: '11:30', title: 'Check-in / Deposito Bagagli in Centro Storico', category: 'trasporto', cost: 0, location: 'Lipscani, București', notes: 'Sistemazione in appartamento/hotel vicino Lipscani.', booked: true },
-            { id: 't3', day: '4 Gennaio', time: '13:00', title: 'Pranzo tipico rumeno nel quartiere Lipscani', category: 'cibo', cost: 18, location: 'Strada Lipscani, București', notes: 'Provare Sarmale, Mici e Ciorbă de burtă.', booked: false },
-            { id: 't4', day: '4 Gennaio', time: '15:00', title: 'Passeggiata Centro Storico: Chiesa Stavropoleos & Pasajul Macca-Vilacrosse', category: 'visita', cost: 0, location: 'Strada Stavropoleos 4, București', notes: 'Ingresso gratuito alla chiesa ortodossa e foto nella galleria coperta.', booked: false },
-            { id: 't5', day: '4 Gennaio', time: '17:30', title: 'Libreria Cărturești Carusel & Piazza Universității', category: 'visita', cost: 0, location: 'Strada Lipscani 55, București', notes: 'Una delle librerie più belle d’Europa, ottima per una pausa caffè all’ultimo piano.', booked: false },
-            { id: 't6', day: '4 Gennaio', time: '20:30', title: 'Cena storica da Caru’ cu Bere', category: 'cibo', cost: 28, location: 'Strada Stavropoleos 5, București', notes: 'Prenotazione consigliata con largo anticipo! Spettacoli folkloristici serali.', booked: true },
+            // LUN 4 GENNAIO
+            act('p01', '4 Gennaio', '18:00', `Arrivo all'aeroporto Henri Coandă (Otopeni)`, 'trasporto', `Henri Coandă International Airport, Otopeni`, {
+                transport: `Bolt/Uber o taxi: ~20-40 min a seconda del traffico. Alternativa economica: bus 783 verso il centro (circa 3 RON, ~40 min, fermate Piața Romană e Piața Universității, vicine all'hotel); meno comodo con bagagli e bambini.`,
+                notes: `Evitare chi offre taxi nel terminal; usare le app.`,
+                kids: `Snack e acqua a portata di mano.`,
+                todo: `Eventuale transfer privato in anticipo`
+            }),
+            act('p02', '4 Gennaio', '20:00', `Check-in al Mercure Bucharest City Center`, 'trasporto', HOTEL, {
+                transport: `Hotel vicino alla metro Piața Romană (M2).`,
+                notes: `Str. George Enescu 15-17-17A. Lasciare i bagagli e rinfrescarsi.`
+            }),
+            act('p03', '4 Gennaio', '20:45', `Cena italiana: Il Peccato (Str. Franceză 11, Centro Storico) oppure Toro Old Town / Ciao Niki Vilacrosse`, 'cibo', `Il Peccato, Strada Franceză 11, București`, {
+                transport: `Dall'hotel ~1,4 km: a piedi ~18 min oppure taxi ~5 min (consigliato: sera e freddo).`,
+                notes: `Pasta e pizza: scelta sicura dopo il viaggio.`,
+                kids: `Menù facile per i bambini.`,
+                todo: `Verificare orari/prenotazione`
+            }),
 
-            // 5 GENNAIO
-            { id: 't7', day: '5 Gennaio', time: '09:30', title: 'Colazione e visita al Palazzo del Parlamento', category: 'visita', cost: 14, location: 'Strada Izvor 2-4, București', notes: 'Portare passaporto o carta d’identità originale per il controllo sicurezza.', booked: true },
-            { id: 't8', day: '5 Gennaio', time: '12:30', title: 'Passeggiata lungo Bulevardul Unirii & Piața Unirii', category: 'visita', cost: 0, location: 'Piața Unirii, București', notes: 'Gli Champs-Élysées di Bucarest.', booked: false },
-            { id: 't9', day: '5 Gennaio', time: '13:30', title: 'Pranzo da Hanu’ lui Manuc', category: 'cibo', cost: 22, location: 'Strada Franceză 62, București', notes: 'Antico caravanserraglio del 1808 con corte interna spettacolare.', booked: false },
-            { id: 't10', day: '5 Gennaio', time: '15:30', title: 'Calea Victoriei, Piazza della Rivoluzione & Ateneo Romeno', category: 'visita', cost: 4, location: 'Strada Benjamin Franklin 1-3, București', notes: 'Viale elegante con palazzi storici e pasticcerie.', booked: false },
-            { id: 't11', day: '5 Gennaio', time: '20:00', title: 'Cena e serata nei locali di Lipscani / Control Club', category: 'nightlife', cost: 25, location: 'Strada Constantin Mille 4, București', notes: 'Musica dal vivo e cocktail bar.', booked: false },
+            // MAR 5 GENNAIO
+            act('p04', '5 Gennaio', '09:30', `Palazzo del Parlamento (tour guidato ~1 ora)`, 'visita', `Palatul Parlamentului, Strada Izvor 2-4, București`, {
+                transport: `Taxi/Bolt ~10-15 min dall'hotel. In metro: da Piața Romană (M2) a Universitate, poi un'altra corsa fino alla stazione Izvor (verificare la linea su Google Maps o Moovit).`,
+                notes: `Uno degli edifici amministrativi più grandi al mondo. Servono documento/passaporto.`,
+                kids: `Il tour può essere lungo per bambini di 6-7 anni.`,
+                todo: `PRENOTARE online + documenti; verificare orari festivi`
+            }),
+            act('p05', '5 Gennaio', '09:30', `ALTERNATIVA senza visita interna: passeggiata su Calea Victoriei e dintorni`, 'visita', `Biserica Albă, Calea Victoriei 110, București`, {
+                alt: true,
+                transport: `Tutto a piedi, circa 3 km con soste (2-2,5 ore). In caso di freddo: taxi tra una tappa e l'altra.`,
+                notes: `Percorso: Biserica Albă (Calea Victoriei 110) → quartiere Nicolae Golescu (vicino all'hotel) → Ateneo Romeno (Str. Benjamin Franklin 1-3, solo esterno) + Biserica Boteanu (Str. Boteanu 8) → Palazzo CEC (Calea Victoriei 13, esterno) → Pasajul Victoria. Il Museo Nazionale d'Arte è chiuso lunedì e martedì, quindi non è inserito qui. Se scegli questa opzione, salta il parco Izvor.`,
+                kids: `Cupola in vetro del Palazzo CEC e ombrelli colorati di Pasajul Victoria per le foto.`
+            }),
+            act('p06', '5 Gennaio', '11:00', `Parco Izvor (davanti al Parlamento) – solo se fai il Parlamento`, 'visita', `Parcul Izvor, București`, {
+                transport: `A piedi dal Parlamento (~5 min).`,
+                notes: `Passeggiata e sgambata dopo il tour.`,
+                kids: `Grande parco giochi con fortino.`
+            }),
+            act('p07', '5 Gennaio', '12:30', `Pranzo: Excalibur (Str. Academiei 39-41)`, 'cibo', `Excalibur, Strada Academiei 39-41, București`, {
+                transport: `Dal parco Izvor: taxi ~10 min o metro fino a Universitate + 5 min a piedi. Dall'hotel: ~1,5 km, taxi 5 min.`,
+                notes: `Ambiente medievale.`,
+                kids: `Atmosfera scenografica.`,
+                todo: `PRENOTARE; verificare orari`
+            }),
+            act('p08', '5 Gennaio', '14:00', `Centro Storico: Lipscani, passaggi coperti, Chiesa Stavropoleos, Cărturești Carusel`, 'visita', `Cărturești Carusel, Strada Lipscani 55, București`, {
+                transport: `Tutto a piedi nel Centro Storico (strade pedonali).`,
+                notes: `Strada Lipscani, Pasajul Victoria (ombrelli), Pasajul Englez, Pasajul Macca-Vilacrosse, Chiesa Stavropoleos, Cărturești Carusel (Lipscani 55). Giro tra vicoli e palazzi; si può cominciare lo shopping (vedi scheda Shopping).`,
+                kids: `Il Carusel, con le scale a spirale e i libri per ragazzi, piace molto ai bambini.`
+            }),
+            act('p09', '5 Gennaio', '15:30', `Merenda: Gran Caffè Van Gogh (Str. Smârdan 9) oppure Luca (covrigi e pasticcini)`, 'cibo', `Gran Caffè Van Gogh, Strada Smârdan 9, București`, {
+                transport: `Van Gogh: a piedi dal Centro Storico. Luca di Regina Elisabeta: ~15 min a piedi o taxi 5 min.`,
+                notes: `Luca: Bd. Regina Elisabeta 16 e altri punti vendita. Dolci e cioccolata calda; da Luca covrigi (ciambelle di pane) caldi e strudel a prezzi bassi.`,
+                kids: `Covrigi e dolci.`,
+                todo: `Verificare orari`
+            }),
+            act('p10', '5 Gennaio', '16:30', `Tra merenda e cena – opzione A: shopping nelle vie centrali`, 'shopping', `Strada Lipscani, București`, {
+                alt: true, until: '18:30',
+                transport: `A piedi nel Centro Storico; Calea Victoriei collega Centro Storico e hotel (~1,5 km).`,
+                notes: `Strada Lipscani, Calea Victoriei, Pasajul Victoria; souvenir, alcolici rumeni, My Romanian Store. Vedi scheda Shopping per cosa comprare e dove.`,
+                kids: `Pausa in un caffè se i bimbi si stancano.`
+            }),
+            act('p11', '5 Gennaio', '16:30', `Tra merenda e cena – opzione B: Muzeul Simțurilor (Museo dei Sensi) al chiuso`, 'visita', `Muzeul Simțurilor, AFI Cotroceni, București`, {
+                alt: true, until: '18:30',
+                transport: `Taxi/Bolt ~20-25 min dal Centro Storico (traffico serale); in metro meno comodo.`,
+                notes: `AFI Cotroceni Mall, 1° piano: ~40 illusioni ottiche, visita 30-60 min, più giochi/pista del centro commerciale. Il centro commerciale ha anche parco giochi, parete di arrampicata e pista di pattinaggio (verificare apertura).`,
+                kids: `Illusioni ottiche e stanze interattive.`,
+                todo: `Verificare orari e prezzi online`
+            }),
+            act('p12', '5 Gennaio', '16:30', `Tra merenda e cena – opzione C: Muzeul Copiilor – Exploratorium`, 'visita', `Muzeul Copiilor Exploratorium, Bulevardul Decebal 11, București`, {
+                alt: true, until: '18:00',
+                transport: `Taxi/Bolt ~10-15 min dal Centro Storico. Da raggiungere entro le 16:45 perché chiude alle 18:00.`,
+                notes: `Bd. Decebal 11, Sector 3, lun-ven 10:00-18:00. Museo interattivo per bambini.`,
+                kids: `Esperimenti da toccare.`,
+                todo: `Verificare orari e apertura il 5/01`
+            }),
+            act('p13', '5 Gennaio', '18:00', `Tra merenda e cena – opzione D: riposo in hotel e doccia prima di cena`, 'relax', HOTEL, {
+                alt: true, until: '19:30',
+                transport: `Taxi 5 min o 18 min a piedi fino all'hotel.`,
+                notes: `Utile dopo una giornata lunga.`,
+                kids: `I bambini si riposano.`
+            }),
+            act('p14', '5 Gennaio', '20:00', `Cena: Caru' cu Bere (Str. Stavropoleos 5)`, 'cibo', `Caru' cu Bere, Strada Stavropoleos 5, București`, {
+                transport: `Dall'hotel taxi ~5 min o 18 min a piedi. Per tornare: taxi/Bolt dal Centro Storico.`,
+                notes: `Locale storico del 1879 in stile neogotico, cucina tradizionale: sarmale, mici, ciorbă, mămăligă. Spesso musica dal vivo.`,
+                kids: `Interno scenografico; ordinare porzioni da dividere.`,
+                todo: `PRENOTARE (molto frequentato)`
+            }),
 
-            // 6 GENNAIO
-            { id: 't12', day: '6 Gennaio', time: '10:00', title: 'Partenza per le Terme di Bucarest (Therme București)', category: 'trasporto', cost: 8, location: 'Calea Bucureștilor 1K, Balotești', notes: 'Bus 442 da Piața Presei o Bolt condiviso (circa 25 min).', booked: false },
-            { id: 't13', day: '6 Gennaio', time: '10:45', title: 'Giornata alle Terme (Zone The Palm & Elysium)', category: 'relax', cost: 38, location: 'Therme București', notes: 'Portare costume, ciabatte e telo (oppure noleggio in loco). Piscine termali calde esterne!', booked: true },
-            { id: 't14', day: '6 Gennaio', time: '14:00', title: 'Pranzo interno alle Terme (Humboldt / The Mango Tree)', category: 'cibo', cost: 16, location: 'Therme București', notes: 'Si paga tutto con il braccialetto elettronico e si salda all’uscita.', booked: false },
-            { id: 't15', day: '6 Gennaio', time: '18:30', title: 'Rientro a Bucarest & Cena leggera / Street Food', category: 'cibo', cost: 15, location: 'Centrul Vechi, București', notes: 'Provare i Covrigi (pretzel caldi) e i Papanași come dolce.', booked: false },
+            // MER 6 GENNAIO
+            act('p15', '6 Gennaio', '07:30', `Gita in Transilvania: partenza da Bucarest (~12 ore totali)`, 'trasporto', ``, {
+                transport: `Auto privata o tour organizzato: ~2-2,5 h fino a Sinaia, circa 1 h da Sinaia a Bran, ritorno ~2,5 h. Alternativa con i mezzi: treno da Gara de Nord a Sinaia (~2 h, verificare orari CFR) e poi taxi/bus per Bran; più faticoso con i bambini.`,
+                notes: `In gennaio possibili neve e ghiaccio. L'Epifania è festiva: più gente.`,
+                kids: `Giochi o tablet per il viaggio; vestirsi a strati.`,
+                todo: `PRENOTARE tour o autista; controllare meteo`
+            }),
+            act('p16', '6 Gennaio', '10:00', `Castello di Peleș (Sinaia)`, 'visita', `Castelul Peleș, Sinaia, Romania`, {
+                transport: `A Sinaia: dal parcheggio sono ~10-15 min a piedi.`,
+                notes: `In inverno chiuso lunedì e martedì; mercoledì apre più tardi (circa 10-17). Verificare gli orari del 6 gennaio sul sito ufficiale.`,
+                kids: `Visita ~1 ora; meglio la guida breve.`,
+                todo: `PRENOTARE biglietto; verificare apertura 6/01`
+            }),
+            act('p17', '6 Gennaio', '12:30', `Pranzo tipico a Sinaia o a Bran`, 'cibo', ``, {
+                transport: `In auto/tour.`,
+                notes: `Ciorbă (zuppa), mici, polenta con formaggio, papanași.`,
+                kids: `Piatti semplici: polenta, patate, mici.`
+            }),
+            act('p18', '6 Gennaio', '14:00', `Castello di Bran ("castello di Dracula")`, 'visita', `Castelul Bran, Bran, Romania`, {
+                transport: `In auto/tour.`,
+                notes: `Aperto tutti i giorni; orario invernale circa 9-16 (il lunedì dalle 12). Ultimo ingresso verso le 16: arrivare presto.`,
+                kids: `Passaggi segreti, scale e torrette: il più adatto a bimbi di 6-7 anni.`,
+                todo: `Verificare orari e acquistare biglietti online`
+            }),
+            act('p19', '6 Gennaio', '16:30', `Rientro a Bucarest`, 'trasporto', ``, {
+                transport: `In auto/tour.`,
+                notes: `Arrivo in serata.`
+            }),
+            act('p20', '6 Gennaio', '20:00', `Cena leggera: Centrale Pizza (Centro Storico, pizza al taglio) o un italiano a scelta`, 'cibo', `Centrale Pizza, Centrul Vechi, București`, {
+                transport: `Dall'hotel taxi ~5 min o a piedi ~18 min.`,
+                notes: `Giornata lunga: meglio qualcosa di veloce.`,
+                kids: `Pizza al taglio a peso.`
+            }),
 
-            // 7 GENNAIO
-            { id: 't16', day: '7 Gennaio', time: '10:00', title: 'Parco Herăstrău (Regele Mihai I) & Arco di Trionfo', category: 'visita', cost: 0, location: 'Șoseaua Pavel D. Kiseleff, București', notes: 'Passeggiata intorno al lago ghiacciato.', booked: false },
-            { id: 't17', day: '7 Gennaio', time: '11:30', title: 'Museo Nazionale del Villaggio (Muzeul Satului)', category: 'visita', cost: 6, location: 'Șoseaua Pavel D. Kiseleff 28-30, București', notes: 'Museo all’aperto con case tradizionali contadine da tutta la Romania.', booked: false },
-            { id: 't18', day: '7 Gennaio', time: '14:00', title: 'Pranzo zona Nord / Dorobanți', category: 'cibo', cost: 20, location: 'Calea Dorobanților, București', notes: 'Quartiere moderno con ottimi bistrot.', booked: false },
-            { id: 't19', day: '7 Gennaio', time: '16:30', title: 'Palazzo Primăverii (Casa di Ceaușescu)', category: 'visita', cost: 13, location: 'Bulevardul Primăverii 50, București', notes: 'Visita guidata nella residenza privata dell’ex dittatore.', booked: false },
-            { id: 't20', day: '7 Gennaio', time: '20:30', title: 'Cena di arrivederci a Bucarest', category: 'cibo', cost: 25, location: 'Centrul Vechi, București', notes: 'Ultima serata insieme nel centro storico.', booked: false },
+            // GIO 7 GENNAIO
+            act('p21', '7 Gennaio', '09:30', `Arco di Trionfo (foto) + Parco Herăstrău (giochi e passeggiata sul lago)`, 'visita', `Arcul de Triumf, Piața Arcul de Triumf, București`, {
+                transport: `Metro M2 da Piața Romană verso nord (2-3 fermate fino ad Aviatorilor), poi ~15 min a piedi su Șos. Kiseleff; oppure taxi/Bolt ~15 min.`,
+                notes: `L'interno dell'Arco (salita con vista, Mar-Ven 10:00-17:30) si può fare solo dopo le 10; in alternativa solo foto dall'esterno.`,
+                kids: `Aree gioco nel parco.`,
+                todo: `Verificare orari Arco di Trionfo`
+            }),
+            act('p22', '7 Gennaio', '10:45', `Museo del Villaggio "Dimitrie Gusti" – museo all'aperto`, 'visita', `Muzeul Național al Satului Dimitrie Gusti, Șoseaua Pavel D. Kiseleff 28-30, București`, {
+                transport: `A piedi da Herăstrău (~5-10 min). Fermata metro più vicina: Aviatorilor (M2).`,
+                notes: `Museo all'aperto con case e chiese tradizionali. Aperto tutti i giorni 9:00-17:00 (chiuso 1-2 gennaio). Biglietto circa 10 lei; scarpe adatte.`,
+                kids: `Per i bambini è come camminare in un villaggio: case, ponti e giardini.`,
+                todo: `Verificare orari del 7/01`
+            }),
+            act('p23', '7 Gennaio', '10:00', `Alternative al museo all'aperto (a scelta)`, 'visita', `Muzeul Național de Istorie Naturală Grigore Antipa, Șoseaua Kiseleff 1, București`, {
+                alt: true, until: '12:30',
+                transport: `Antipa e Geologico: stessa zona di Herăstrău, a piedi dall'Arco. Museo d'Arte: vicino all'hotel (taxi 5 min / 15-20 min a piedi). Museo del Contadino: metro Piața Victoriei (M1/M2) o taxi 10 min.`,
+                notes: `(1) Museo Antipa di storia naturale (Șos. Kiseleff 1); (2) Museo Nazionale d'Arte (Calea Victoriei 49-53, mer-ven 10:00-18:00, biglietti alla cassa); (3) Museo del Contadino Rumeno (Piața Victoriei, mar-dom 10:00-18:00, con negozio di artigianato); (4) Museo Geologico (Șos. Kiseleff 2). Antipa: aperto 6-7 gennaio circa 10:00-17:00 (verificare).`,
+                kids: `Antipa e Geologico sono i più adatti ai bambini.`,
+                todo: `Verificare orari del 7/01`
+            }),
+            act('p24', '7 Gennaio', '12:45', `Pranzo italiano: Stadio Park (parco Herăstrău) oppure italiano a scelta`, 'cibo', `Stadio Park, Parcul Herăstrău, București`, {
+                transport: `A piedi dal Museo del Villaggio / parco.`,
+                notes: `Comodo accanto al parco.`,
+                todo: `Verificare orari`
+            }),
+            act('p25', '7 Gennaio', '14:15', `Rientro in hotel e riposo (docce, costumi, borsa per le terme)`, 'relax', HOTEL, {
+                transport: `Taxi/Bolt ~15 min o metro M2 da Aviatorilor a Piața Romană.`,
+                notes: `Riposare prima delle terme.`,
+                kids: `Pisolino se serve.`
+            }),
+            act('p26', '7 Gennaio', '15:15', `Merenda: Luca (covrigi, strudel) + passeggiata su Calea Victoriei`, 'cibo', `Covrigi Luca, Bulevardul Regina Elisabeta 16, București`, {
+                transport: `A piedi dall'hotel; Luca ha vari punti vendita in città, il più centrale è Bd. Regina Elisabeta 16.`,
+                notes: `Spuntino veloce prima delle terme.`,
+                kids: `Covrigi caldi.`
+            }),
+            act('p27', '7 Gennaio', '16:45', `Trasferimento a Therme București (Balotești)`, 'trasporto', `Therme București, Calea Bucureștilor 1K, Balotești`, {
+                transport: `Taxi/Bolt ~35-45 min; non conviene col mezzo pubblico. Prenotare il ritorno in anticipo: la sera è più difficile trovare auto.`,
+                notes: `Ingresso verso le 17:30 per vedere il buio e le luci accese; il 7/01 vale la tariffa weekend.`,
+                kids: `Bimbi sotto i 14 anni solo in zona Galaxy (scivoli, piscina a onde, area giochi).`,
+                todo: `PRENOTARE online; verificare orari festivi`
+            }),
+            act('p28', '7 Gennaio', '17:30', `Terme alle luci serali (zona Galaxy)`, 'relax', `Therme București, Calea Bucureștilor 1K, Balotești`, {
+                until: '21:30',
+                notes: `Le piscine esterne riscaldate sono molto suggestive la sera. Costume, ciabatte, accappatoio.`,
+                kids: `Piscina a onde e scivoli.`
+            }),
+            act('p29', '7 Gennaio', '20:00', `Cena a Therme (ristorante/bar interno)`, 'cibo', `Therme București, Calea Bucureștilor 1K, Balotești`, {
+                notes: `Prezzi indicativi: burger 48-53 lei, patatine 13 lei. Rientro in hotel verso le 22:15.`
+            }),
 
-            // 8 GENNAIO
-            { id: 't21', day: '8 Gennaio', time: '09:30', title: 'Check-out & Colazione / Shopping souvenir', category: 'cibo', cost: 10, location: 'Centrul Vechi, București', notes: 'Acquisto souvenir e prodotti locali.', booked: false },
-            { id: 't22', day: '8 Gennaio', time: '11:30', title: 'Trasferimento verso Aeroporto Otopeni (OTP)', category: 'trasporto', cost: 8, location: 'Henri Coandă International Airport', notes: 'Arrivare almeno 2 ore prima del volo.', booked: false },
-            { id: 't23', day: '8 Gennaio', time: '14:15', title: 'Volo di rientro in Italia', category: 'trasporto', cost: 0, location: 'Aeroporto Otopeni', notes: 'Fine del viaggio!', booked: true }
+            // VEN 8 GENNAIO
+            act('p30', '8 Gennaio', '08:30', `Colazione in hotel; check-out e deposito bagagli alla reception entro le 9:15 (il check-out è alle 10:00)`, 'cibo', HOTEL, {
+                notes: `Chiedere in anticipo al Mercure di tenere le valigie fino alle 13:30.`,
+                kids: `Valigie già pronte la sera prima.`,
+                todo: `Confermare il deposito bagagli con l'hotel`
+            }),
+            act('p31', '8 Gennaio', '09:30', `Parco Cișmigiu (laghetto, viali) + spuntino da Luca (Bd. Regina Elisabeta 16)`, 'visita', `Parcul Cișmigiu, București`, {
+                transport: `A piedi dall'hotel (~15 min) o taxi 5 min.`,
+                notes: `Passeggiata tranquilla prima della partenza.`,
+                kids: `Area giochi e anatre/cigni.`
+            }),
+            act('p32', '8 Gennaio', '11:00', `Ultimi acquisti: alcolici e souvenir`, 'shopping', `Cărturești Carusel, Strada Lipscani 55, București`, {
+                transport: `Da Cișmigiu a piedi/taxi verso Calea Victoriei e il Centro Storico.`,
+                notes: `Calea Victoriei, Lipscani, Cărturești Carusel, My Romanian Store. Alternativa: Museo Nazionale d'Arte (Calea Victoriei 49-53, venerdì 10:00-18:00). Vedi scheda Shopping. Alcolici nel bagaglio da stiva o al duty free.`,
+                todo: `Museo d'Arte: verificare orari`
+            }),
+            act('p33', '8 Gennaio', '12:30', `Pranzo: Gran Caffè Van Gogh (Str. Smârdan 9) oppure Toro Old Town`, 'cibo', `Gran Caffè Van Gogh, Strada Smârdan 9, București`, {
+                transport: `A piedi nel Centro Storico.`,
+                notes: `Ultimo assaggio di cucina locale/italiana.`
+            }),
+            act('p34', '8 Gennaio', '13:30', `Ritiro bagagli in hotel (13:30) e partenza per l'aeroporto (13:45)`, 'trasporto', HOTEL, {
+                transport: `Taxi/Bolt ~25-40 min. Alternativa: bus 783 da Piața Romană/Universității (circa 40 min, ~3 RON), meno comodo con valigie.`,
+                notes: `Arrivare in aeroporto circa 2-2,5 ore prima del volo; se il volo è alle 17:00 (ora di Bucarest) partire entro le 14:00.`,
+                todo: `CONFERMARE ora e fuso orario del volo (Romania = Italia +1 ora)`
+            })
         ];
 
         const INITIAL_INFO = [
-            { id: 'i1', type: 'plane', title: 'Voli Andata & Ritorno', content: 'Andata: 4 Gennaio (arrivo mattina a Otopeni OTP)\nRitorno: 8 Gennaio (partenza pomeriggio da OTP)\nRicordarsi check-in online 24h prima.' },
-            { id: 'i2', type: 'hotel', title: 'Alloggio Centro Storico', content: 'Zona Lipscani / Piața Universității.\nCheck-in dalle 14:00 (possibilità deposito bagagli al mattino). Check-out entro le 10:30.' },
-            { id: 'i3', type: 'bus', title: 'Spostamenti & App Utili', content: '• Scaricare app BOLT e UBER (costano pochissimo in città).\n• Metro: si paga direttamente avvicinando la carta contactless ai tornelli (3 RON a corsa).\n• Treno Aeroporto <-> Gara de Nord ogni 40 min.' },
-            { id: 'i4', type: 'coins', title: 'Valuta, Clima & Documenti', content: '• Valuta: Leu Rumeno (1 € ≈ 4,97 RON). Si paga ovunque con carta (Revolut/bancoposta/bancomat).\n• Clima: Gennaio freddo (-2°C / +4°C), portare giacca pesante, guanti e cappello.\n• Documenti: Carta d’identità valida per l’espatrio o Passaporto.' }
+            { id: 'i01', type: 'plane', title: 'Date e voli', content: `Lun 4 gen: arrivo a Bucarest ~18:00.\nVen 8 gen: rientro a Catania ~17:00 (ora da confermare).\nRomania = Italia +1 ora: confermare orario e fuso del volo.\nArrivare in aeroporto circa 2-2,5 ore prima del volo.` },
+            { id: 'i02', type: 'hotel', title: 'Hotel: Mercure Bucharest City Center', content: `Str. George Enescu 15-17-17A, vicino alla metro Piața Romană (M2) e a Calea Victoriei.\nCheck-out l'8/01 alle 10:00: chiedere il deposito bagagli alla reception (valigie fino alle 13:30).` },
+            { id: 'i03', type: 'bus', title: 'Metro', content: `Metrorex, 5 linee, circa 5:00-23:00.\nLa M2 collega Piața Victoriei, Piața Romană (hotel), Universitate e Piața Unirii.\nBiglietto circa 6-7 lei a corsa (verificare su metrorex.ro).` },
+            { id: 'i04', type: 'bus', title: 'Autobus, tram, filobus (STB)', content: `Pagamento con carta contactless sul validatore a bordo o con carta trasporti; tariffa circa 3 RON per 90 minuti (verificare).\nBus 783 dall'aeroporto al centro (circa 3 RON, ~40 min).` },
+            { id: 'i05', type: 'bus', title: 'Taxi', content: `Bolt/Uber sono la scelta più semplice con bambini e bagagli.\nPer le terme e per la sera prenotare in anticipo.` },
+            { id: 'i06', type: 'alert', title: 'Festivi', content: `6 gennaio (Epifania) e 7 gennaio (San Giovanni): orari ridotti e più gente. Verificare tutto.` },
+            { id: 'i07', type: 'alert', title: 'Gita in Transilvania', content: `Peleș: chiuso lun-mar in inverno; Bran aperto tutti i giorni (lunedì dalle 12). Per questo la gita è mercoledì 6 gennaio.` },
+            { id: 'i08', type: 'alert', title: 'Therme București (Balotești)', content: `Bambini sotto 14 anni solo in zona Galaxy; prenotare online.\nIngresso previsto verso le 17:30 del 7/01.\nPrezzi indicativi Galaxy: circa 71-81 lei per 3 ore adulto, bambini 3-14 circa 55-65 lei per 3 ore; pacchetti famiglia online. Il 7/01 vale la tariffa weekend.` },
+            { id: 'i09', type: 'alert', title: 'Meteo', content: `Gennaio è tra i mesi più freddi: vestirsi a strati, guanti e cappelli.` },
+            { id: 'i10', type: 'coins', title: 'Moneta', content: `Leu rumeno (RON): in molti locali accettano carta; un po' di contanti per castelli e piccoli acquisti.` },
+            { id: 'i11', type: 'alert', title: 'Da prenotare', content: `Parlamento (se lo fai), tour Transilvania, Peleș/Bran, Therme, Caru' cu Bere, Excalibur.` },
+            { id: 'i12', type: 'food', title: 'Dove mangiare', content: `• Caru' cu Bere – tradizionale, Str. Stavropoleos 5 (Mar 5/01 cena). Dal 1879, musica dal vivo. Prenotare.\n• Excalibur – a tema medievale, Str. Academiei 39-41 (Mar 5/01 pranzo). Prenotazione richiesta.\n• Gran Caffè Van Gogh – caffè e dolci, Str. Smârdan 9 (Mar 5/01 merenda; Ven 8/01 pranzo).\n• Luca (Covrigi Luca) – covrigi, strudel, pasticcini, Bd. Regina Elisabeta 16 (merende e spuntini). Molto economico.\n• Il Peccato – italiano, Str. Franceză 11 (Lun 4/01 cena).\n• Toro Old Town – italiano, Centro Storico (alternativa Lun 4/01 cena o Ven 8/01 pranzo).\n• Ciao Niki Vilacrosse – italiano nord Italia, Pasajul Vilacrosse (alternativa Lun 4/01 cena).\n• Centrale Pizza – pizza al taglio, Centro Storico (Mer 6/01 cena).\n• Stadio Park – italiano, parco Herăstrău (Gio 7/01 pranzo).\n• Hanu' lui Manuc – antico caravanserraglio, Str. Franceză (alternativa pranzo/cena; da vedere anche solo come tappa).\n\nDa assaggiare: sarmale, mici, ciorbă, mămăligă, papanași, cozonac, covrigi.\nVerificare sempre orari festivi.` },
+            { id: 'i13', type: 'shop', title: 'Shopping: cosa comprare e dove', content: `• Țuică (acquavite di prugne): negozio souvenir di Caru' cu Bere; My Romanian Store (vicino all'Ateneo); supermercato.\n• Pălincă / vinars: come sopra; enoteche del Centro Storico.\n• Vini rumeni (Recaș, Cotnari, Murfatlar): enoteche e supermercati.\n• Tovaglie, tessuti tradizionali, camicie ricamate (ie): negozio del Museo del Contadino Rumeno.\n• Ceramiche (Horezu), icone su vetro, oggetti in legno: Museo del Contadino; My Romanian Store.\n• Libri illustrati, quaderni, regali di design: Cărturești Carusel (Str. Lipscani 55), anche per bambini.\n• Dolci artigianali: Lingurițe Dulci (Str. Lipscani 19).\n\nIn aeroporto: liquidi oltre 100 ml nel bagaglio da stiva o al duty free in busta sigillata.` }
         ];
 
         const INITIAL_EXPENSES = [
@@ -447,11 +652,11 @@
         const BUCHAREST = { lat: 44.4268, lon: 26.1025, tz: 'Europe/Bucharest' };
         const WEEKDAYS = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
         const DAY_THEMES = {
-            4: 'Arrivo e Centro Storico',
-            5: 'Parlamento e Calea Victoriei',
-            6: 'Relax alle Terme di Bucarest',
-            7: 'Parchi, Musei e Quartiere Nord',
-            8: 'Ultimi acquisti e Rientro'
+            4: 'Arrivo e cena in Centro Storico',
+            5: "Parlamento, Centro Storico e Caru' cu Bere",
+            6: 'Gita in Transilvania: Peleș e Bran',
+            7: 'Herăstrău, Museo del Villaggio e Terme serali',
+            8: 'Cișmigiu, ultimi acquisti e rientro'
         };
         const dayKey = n => `${n} ${TRIP_MONTH_NAME}`;
         const DAYS_ORDER = DAY_NUMS.map(dayKey);
@@ -461,19 +666,19 @@
 
         // Ricerche per le foto delle tappe iniziali (Wikipedia). Le tappe nuove usano il pulsante "Cerca foto".
         const PHOTO_HINTS = {
-            t1: 'Henri Coandă International Airport',
-            t3: 'Lipscani Bucharest',
-            t4: 'Stavropoleos Monastery',
-            t5: 'Cărturești Carusel',
-            t6: 'Caru cu Bere',
-            t7: 'Palace of the Parliament',
-            t8: 'Piața Unirii Bucharest',
-            t9: "Manuc's Inn",
-            t10: 'Romanian Athenaeum',
-            t13: 'Therme București',
-            t16: 'Herăstrău Park',
-            t17: 'Dimitrie Gusti National Village Museum',
-            t19: 'Primăverii Palace Bucharest'
+            p01: 'Henri Coandă International Airport',
+            p04: 'Palace of the Parliament',
+            p05: 'Calea Victoriei',
+            p08: 'Cărturești Carusel',
+            p10: 'Lipscani Bucharest',
+            p14: 'Caru cu Bere',
+            p16: 'Peleș Castle',
+            p18: 'Bran Castle',
+            p21: 'Arch of Triumph Bucharest',
+            p22: 'Dimitrie Gusti National Village Museum',
+            p23: 'Grigore Antipa National Museum of Natural History',
+            p28: 'Therme București',
+            p31: 'Cișmigiu Gardens'
         };
 
         // ---- UTILITÀ -------------------------------------------------------------
@@ -496,7 +701,7 @@
         function activitiesOf(day) {
             return state.itinerary
                 .filter(a => a.day === day)
-                .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+                .sort((a, b) => (a.time || '').localeCompare(b.time || '') || String(a.id).localeCompare(String(b.id)));
         }
 
         // Ora corrente a Bucarest (le tappe sono in orario locale rumeno)
@@ -523,13 +728,13 @@
             const st = tripStatus();
             if (st.phase !== 'during') return null;
             const nowMin = st.now.h * 60 + st.now.min;
-            return activitiesOf(st.key).find(a => timeToMin(a.time) > nowMin) || null;
+            return activitiesOf(st.key).find(a => !a.alt && timeToMin(a.time) > nowMin) || null;
         }
 
         // ---- PERCORSO DEL GIORNO SU GOOGLE MAPS ------------------------------------
         function dayRouteStops(day) {
             const stops = [];
-            activitiesOf(day).forEach(a => {
+            activitiesOf(day).filter(a => !a.alt).forEach(a => {
                 const loc = (a.location || '').trim();
                 if (!loc || safeUrl(loc)) return;
                 if (stops.length && stops[stops.length - 1].toLowerCase() === loc.toLowerCase()) return;
@@ -967,7 +1172,12 @@
                 location: document.getElementById('act-location').value.trim(),
                 notes: document.getElementById('act-notes').value.trim(),
                 booked: document.getElementById('act-booked').checked,
-                image: document.getElementById('act-image').value.trim()
+                image: document.getElementById('act-image').value.trim(),
+                until: document.getElementById('act-until').value,
+                transport: document.getElementById('act-transport').value.trim(),
+                kids: document.getElementById('act-kids').value.trim(),
+                todo: document.getElementById('act-todo').value.trim(),
+                alt: document.getElementById('act-alt').checked
             };
 
             if (isCloudMode && currentUser) {
@@ -1097,7 +1307,8 @@
                 cibo: { label: 'Cibo', bg: 'bg-amber-50 text-amber-700 border-amber-200', icon: '🍽️' },
                 trasporto: { label: 'Trasporto', bg: 'bg-sky-50 text-sky-700 border-sky-200', icon: '✈️' },
                 relax: { label: 'Terme & Relax', bg: 'bg-teal-50 text-teal-700 border-teal-200', icon: '🧖‍♂️' },
-                nightlife: { label: 'Sera', bg: 'bg-purple-50 text-purple-700 border-purple-200', icon: '🍸' }
+                nightlife: { label: 'Sera', bg: 'bg-purple-50 text-purple-700 border-purple-200', icon: '🍸' },
+                shopping: { label: 'Shopping', bg: 'bg-rose-50 text-rose-700 border-rose-200', icon: '🛍️' }
             };
             return map[cat] || map.visita;
         }
@@ -1113,7 +1324,7 @@
             daysToRender.forEach(day => {
                 const n = dayNumFromKey(day);
                 const activities = activitiesOf(day);
-                const dayTotal = activities.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
+                const dayTotal = activities.filter(a => !a.alt).reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
                 const isToday = st.phase === 'during' && st.key === day;
                 const stops = dayRouteStops(day);
                 const routeBar = stops.length >= 2 ? `
@@ -1135,9 +1346,9 @@
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             ${weatherBadge(day)}
-                            <span class="text-xs font-semibold bg-white border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">
+                            ${dayTotal > 0 ? `<span class="text-xs font-semibold bg-white border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">
                                 Stima giorno: € ${dayTotal.toFixed(0)}
-                            </span>
+                            </span>` : ''}
                             <button onclick="openActivityModal(null, '${day}')" class="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1">
                                 <i data-lucide="plus-circle" class="w-4 h-4"></i> Aggiungi
                             </button>
@@ -1161,11 +1372,11 @@
                                 ? `<img src="${escapeHtml(photoUrl)}" alt="" loading="lazy" onerror="this.remove()" class="w-16 h-16 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border border-slate-200 bg-slate-100">`
                                 : (hint ? `<img data-wiki="${escapeHtml(hint)}" alt="" class="hidden w-16 h-16 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border border-slate-200 bg-slate-100">` : '');
                             return `
-                            <div class="p-4 sm:px-5 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isNext ? 'bg-amber-50 ring-2 ring-inset ring-amber-300' : ''} ${isPast ? 'opacity-60' : ''}">
+                            <div class="p-4 sm:px-5 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isNext ? 'bg-amber-50 ring-2 ring-inset ring-amber-300' : ''} ${isPast ? 'opacity-60' : ''} ${act.alt ? 'border-l-4 border-dashed border-slate-300 bg-slate-50/70' : ''}">
                                 <div class="flex items-start gap-3.5 min-w-0 flex-1">
                                     <!-- Orario -->
                                     <div class="bg-blue-50 text-blue-800 font-bold text-xs px-2.5 py-1.5 rounded-lg border border-blue-100 shrink-0 mt-0.5">
-                                        ${escapeHtml(act.time)}
+                                        ${escapeHtml(act.time)}${act.until ? `<span class="block font-medium text-[10px] text-blue-500">–${escapeHtml(act.until)}</span>` : ''}
                                     </div>
 
                                     <!-- Dettagli -->
@@ -1173,6 +1384,7 @@
                                         <div class="flex flex-wrap items-center gap-2">
                                             <h4 class="font-semibold text-slate-800 text-sm sm:text-base">${escapeHtml(act.title)}</h4>
                                             ${isNext ? '<span class="text-[11px] font-bold bg-amber-400 text-blue-950 px-2 py-0.5 rounded-full">⏭ PROSSIMA</span>' : ''}
+                                            ${act.alt ? '<span class="text-[11px] font-bold bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full">↔ ALTERNATIVA</span>' : ''}
                                             <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border ${badge.bg}">
                                                 ${badge.icon} ${badge.label}
                                             </span>
@@ -1188,6 +1400,9 @@
                                         </div>
 
                                         ${act.notes ? `<p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(act.notes)}</p>` : ''}
+                                        ${act.transport ? `<p class="text-xs text-slate-500 leading-relaxed">🚕 ${escapeHtml(act.transport)}</p>` : ''}
+                                        ${act.kids ? `<p class="text-xs text-slate-500 leading-relaxed">👶 ${escapeHtml(act.kids)}</p>` : ''}
+                                        ${act.todo ? `<p class="text-xs font-semibold text-amber-700 leading-relaxed">⚠️ ${escapeHtml(act.todo)}</p>` : ''}
 
                                         <div class="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-slate-500">
                                             ${act.location ? `
@@ -1246,7 +1461,9 @@
                 hotel: '🏨',
                 bus: '🚌',
                 coins: '💱',
-                alert: '📌'
+                alert: '📌',
+                food: '🍽️',
+                shop: '🛍️'
             };
 
             container.innerHTML = state.info.map(item => `
@@ -1308,7 +1525,7 @@
         }
 
         function renderBudgetTotals() {
-            const itTotal = state.itinerary.reduce((s, a) => s + (Number(a.cost) || 0), 0);
+            const itTotal = state.itinerary.filter(a => !a.alt).reduce((s, a) => s + (Number(a.cost) || 0), 0);
             const extraTotal = state.expenses.reduce((s, e) => s + (Number(e.cost) || 0), 0);
             const grandTotal = itTotal + extraTotal;
 
@@ -1358,6 +1575,11 @@
                     document.getElementById('act-notes').value = act.notes || '';
                     document.getElementById('act-booked').checked = !!act.booked;
                     document.getElementById('act-image').value = act.image || '';
+                    document.getElementById('act-until').value = act.until || '';
+                    document.getElementById('act-transport').value = act.transport || '';
+                    document.getElementById('act-kids').value = act.kids || '';
+                    document.getElementById('act-todo').value = act.todo || '';
+                    document.getElementById('act-alt').checked = !!act.alt;
                 }
             } else if (defaultDay) {
                 document.getElementById('act-day').value = defaultDay;
@@ -1434,19 +1656,25 @@
         };
 
         window.resetToDefaultData = async () => {
-            if (!confirm("Le tappe originali torneranno come all'inizio (modifiche incluse). Continuare?")) return;
+            if (!confirm("Tutte le tappe e le schede attuali (anche quelle aggiunte da voi) verranno SOSTITUITE con il piano iniziale dell'Excel. Le spese non cambiano. Continuare?")) return;
             if (isCloudMode && currentUser) {
+                const keepIt = new Set(INITIAL_ITINERARY.map(i => i.id));
+                const keepInfo = new Set(INITIAL_INFO.map(i => i.id));
+                for (const a of [...state.itinerary]) {
+                    if (!keepIt.has(a.id)) await deleteDoc(getDocRef('itinerario_bucarest', a.id));
+                }
+                for (const i of [...state.info]) {
+                    if (!keepInfo.has(i.id)) await deleteDoc(getDocRef('info_bucarest', i.id));
+                }
                 for (const item of INITIAL_ITINERARY) await setDoc(getDocRef('itinerario_bucarest', item.id), item);
                 for (const info of INITIAL_INFO) await setDoc(getDocRef('info_bucarest', info.id), info);
-                for (const exp of INITIAL_EXPENSES) await setDoc(getDocRef('spese_bucarest', exp.id), exp);
             } else {
                 state.itinerary = [...INITIAL_ITINERARY];
                 state.info = [...INITIAL_INFO];
-                state.expenses = [...INITIAL_EXPENSES];
                 renderAll();
             }
             closeModal('config-modal');
-            showToast("Dati iniziali ripristinati!");
+            showToast("Piano iniziale caricato!");
         };
 
         function showToast(msg) {
