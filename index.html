@@ -44,6 +44,9 @@
                         <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                         <span id="sync-text" class="text-blue-100">Connessione...</span>
                     </div>
+                    <button onclick="openConverterModal()" title="Convertitore RON / Euro" class="px-2.5 py-2 bg-blue-800/70 hover:bg-blue-700 rounded-xl transition text-blue-100 text-xs font-semibold flex items-center gap-1.5">
+                        <i data-lucide="arrow-left-right" class="w-4 h-4"></i> RON/€
+                    </button>
                     <button onclick="openConfigModal()" title="Impostazioni Firebase & Ripristino" class="p-2 bg-blue-800/70 hover:bg-blue-700 rounded-xl transition text-blue-100">
                         <i data-lucide="settings" class="w-4 h-4"></i>
                     </button>
@@ -70,28 +73,13 @@
 
         <!-- SEZIONE 1: ITINERARIO -->
         <section id="view-itinerario" class="space-y-5">
+            <!-- Oggi / Countdown e Meteo -->
+            <div id="today-card" class="empty:hidden"></div>
+            <div id="weather-strip" class="empty:hidden"></div>
+
             <!-- Filtri Giorno + Pulsante Aggiungi -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                    <button onclick="filterDay('all')" data-day="all" class="day-pill bg-blue-600 text-white px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-sm transition whitespace-nowrap">
-                        Tutti i giorni
-                    </button>
-                    <button onclick="filterDay('4 Gennaio')" data-day="4 Gennaio" class="day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap">
-                        4 Gen (Dom)
-                    </button>
-                    <button onclick="filterDay('5 Gennaio')" data-day="5 Gennaio" class="day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap">
-                        5 Gen (Lun)
-                    </button>
-                    <button onclick="filterDay('6 Gennaio')" data-day="6 Gennaio" class="day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap">
-                        6 Gen (Mar)
-                    </button>
-                    <button onclick="filterDay('7 Gennaio')" data-day="7 Gennaio" class="day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap">
-                        7 Gen (Mer)
-                    </button>
-                    <button onclick="filterDay('8 Gennaio')" data-day="8 Gennaio" class="day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap">
-                        8 Gen (Gio)
-                    </button>
-                </div>
+                <div id="day-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
 
                 <button onclick="openActivityModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition shrink-0">
                     <i data-lucide="plus" class="w-4 h-4"></i> Aggiungi Tappa
@@ -170,13 +158,7 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Giorno</label>
-                        <select id="act-day" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                            <option value="4 Gennaio">4 Gennaio (Domenica)</option>
-                            <option value="5 Gennaio">5 Gennaio (Lunedì)</option>
-                            <option value="6 Gennaio">6 Gennaio (Martedì)</option>
-                            <option value="7 Gennaio">7 Gennaio (Mercoledì)</option>
-                            <option value="8 Gennaio">8 Gennaio (Giovedì)</option>
-                        </select>
+                        <select id="act-day" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></select>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Orario</label>
@@ -209,6 +191,16 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Indirizzo / Link Google Maps (opzionale)</label>
                     <input type="text" id="act-location" placeholder="Es. Strada Stavropoleos 5, București" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Foto (opzionale)</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="act-image" oninput="updatePhotoPreview()" placeholder="Incolla un link immagine o usa Cerca foto" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        <button type="button" id="act-image-btn" onclick="findPhoto()" class="px-3 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition shrink-0">🔍 Cerca foto</button>
+                    </div>
+                    <img id="act-image-preview" alt="Anteprima foto" class="hidden mt-2 h-28 w-full rounded-xl object-cover border border-slate-200">
+                    <p class="text-[11px] text-slate-400 mt-1">“Cerca foto” usa Wikipedia: controlla che l’anteprima sia quella giusta.</p>
                 </div>
 
                 <div>
@@ -308,6 +300,34 @@
                     <button type="submit" class="px-5 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-sm transition">Salva Spesa</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODALE: CONVERTITORE RON / EURO -->
+    <div id="converter-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-bold text-slate-800">Convertitore RON ⇄ €</h3>
+                <button onclick="closeModal('converter-modal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Lei rumeni (RON)</label>
+                    <input type="number" inputmode="decimal" step="any" id="conv-ron" oninput="convFrom('ron')" placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-lg font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Euro (€)</label>
+                    <input type="number" inputmode="decimal" step="any" id="conv-eur" oninput="convFrom('eur')" placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-lg font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="flex items-center gap-2 text-sm text-slate-600">
+                    <span>1 € =</span>
+                    <input type="number" inputmode="decimal" step="any" id="conv-rate" oninput="convFrom('eur')" class="w-24 rounded-lg border border-slate-300 px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <span>RON</span>
+                </div>
+                <p id="conv-note" class="text-[11px] text-slate-400"></p>
+            </div>
         </div>
     </div>
 
@@ -418,6 +438,368 @@
         // =========================================================================
         // 3. STATO APPLICAZIONE & GESTIONE FIREBASE
         // =========================================================================
+
+        // ---- IMPOSTAZIONI VIAGGIO ------------------------------------------------
+        // >>> Se il viaggio NON è a gennaio 2027, cambia solo questo numero <<<
+        const TRIP_YEAR = 2027;
+        const TRIP_MONTH_NAME = 'Gennaio';
+        const DAY_NUMS = [4, 5, 6, 7, 8];
+        const BUCHAREST = { lat: 44.4268, lon: 26.1025, tz: 'Europe/Bucharest' };
+        const WEEKDAYS = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+        const DAY_THEMES = {
+            4: 'Arrivo e Centro Storico',
+            5: 'Parlamento e Calea Victoriei',
+            6: 'Relax alle Terme di Bucarest',
+            7: 'Parchi, Musei e Quartiere Nord',
+            8: 'Ultimi acquisti e Rientro'
+        };
+        const dayKey = n => `${n} ${TRIP_MONTH_NAME}`;
+        const DAYS_ORDER = DAY_NUMS.map(dayKey);
+        const dayNumFromKey = key => parseInt(key, 10);
+        const weekdayOf = n => WEEKDAYS[new Date(Date.UTC(TRIP_YEAR, 0, n)).getUTCDay()];
+        const isoDate = n => `${TRIP_YEAR}-01-${String(n).padStart(2, '0')}`;
+
+        // Ricerche per le foto delle tappe iniziali (Wikipedia). Le tappe nuove usano il pulsante "Cerca foto".
+        const PHOTO_HINTS = {
+            t1: 'Henri Coandă International Airport',
+            t3: 'Lipscani Bucharest',
+            t4: 'Stavropoleos Monastery',
+            t5: 'Cărturești Carusel',
+            t6: 'Caru cu Bere',
+            t7: 'Palace of the Parliament',
+            t8: 'Piața Unirii Bucharest',
+            t9: "Manuc's Inn",
+            t10: 'Romanian Athenaeum',
+            t13: 'Therme București',
+            t16: 'Herăstrău Park',
+            t17: 'Dimitrie Gusti National Village Museum',
+            t19: 'Primăverii Palace Bucharest'
+        };
+
+        // ---- UTILITÀ -------------------------------------------------------------
+        function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : null; }
+        function mapsPlaceUrl(loc) {
+            return safeUrl(loc) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`;
+        }
+        function withCity(loc) {
+            return /bucure|bucharest|romania|românia/i.test(loc) ? loc : `${loc}, Bucharest, Romania`;
+        }
+        function timeToMin(t) {
+            const [h, m] = (t || '00:00').split(':').map(Number);
+            return (h || 0) * 60 + (m || 0);
+        }
+        function fmtDelta(min) {
+            if (min < 60) return `${min} min`;
+            const h = Math.floor(min / 60), m = min % 60;
+            return m ? `${h} h ${m} min` : `${h} h`;
+        }
+        function activitiesOf(day) {
+            return state.itinerary
+                .filter(a => a.day === day)
+                .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+        }
+
+        // Ora corrente a Bucarest (le tappe sono in orario locale rumeno)
+        function bucharestNow() {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: BUCHAREST.tz, year: 'numeric', month: 'numeric', day: 'numeric',
+                hour: 'numeric', minute: 'numeric', hour12: false
+            }).formatToParts(new Date());
+            const g = t => parseInt(parts.find(p => p.type === t).value, 10);
+            return { y: g('year'), m: g('month'), d: g('day'), h: g('hour') % 24, min: g('minute') };
+        }
+
+        function tripStatus() {
+            const n = bucharestNow();
+            const todayUTC = Date.UTC(n.y, n.m - 1, n.d);
+            const first = Date.UTC(TRIP_YEAR, 0, DAY_NUMS[0]);
+            const last = Date.UTC(TRIP_YEAR, 0, DAY_NUMS[DAY_NUMS.length - 1]);
+            if (todayUTC < first) return { phase: 'before', days: Math.round((first - todayUTC) / 86400000), now: n };
+            if (todayUTC > last) return { phase: 'after', now: n };
+            return { phase: 'during', dayNum: n.d, key: dayKey(n.d), now: n };
+        }
+
+        function getNextActivity() {
+            const st = tripStatus();
+            if (st.phase !== 'during') return null;
+            const nowMin = st.now.h * 60 + st.now.min;
+            return activitiesOf(st.key).find(a => timeToMin(a.time) > nowMin) || null;
+        }
+
+        // ---- PERCORSO DEL GIORNO SU GOOGLE MAPS ------------------------------------
+        function dayRouteStops(day) {
+            const stops = [];
+            activitiesOf(day).forEach(a => {
+                const loc = (a.location || '').trim();
+                if (!loc || safeUrl(loc)) return;
+                if (stops.length && stops[stops.length - 1].toLowerCase() === loc.toLowerCase()) return;
+                stops.push(loc);
+            });
+            return stops;
+        }
+        function routeUrl(stops, mode) {
+            const used = stops.slice(0, 10).map(withCity);
+            const enc = encodeURIComponent;
+            const params = ['api=1', `origin=${enc(used[0])}`, `destination=${enc(used[used.length - 1])}`, `travelmode=${mode}`];
+            if (used.length > 2) params.push(`waypoints=${enc(used.slice(1, -1).join('|'))}`);
+            return `https://www.google.com/maps/dir/?${params.join('&')}`;
+        }
+
+        // ---- METEO (Open-Meteo, gratuito, senza chiave) ------------------------------
+        let weather = { current: null, daily: {} };
+
+        function wmo(code) {
+            if (code === 0) return ['☀️', 'sereno'];
+            if (code === 1 || code === 2) return ['🌤️', 'poco nuvoloso'];
+            if (code === 3) return ['☁️', 'coperto'];
+            if (code === 45 || code === 48) return ['🌫️', 'nebbia'];
+            if (code >= 51 && code <= 57) return ['🌦️', 'pioggerella'];
+            if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return ['🌧️', 'pioggia'];
+            if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['❄️', 'neve'];
+            if (code >= 95) return ['⛈️', 'temporale'];
+            return ['🌡️', 'variabile'];
+        }
+
+        async function loadWeather() {
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${BUCHAREST.lat}&longitude=${BUCHAREST.lon}`
+                    + `&current=temperature_2m,weather_code`
+                    + `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max`
+                    + `&timezone=${encodeURIComponent(BUCHAREST.tz)}&forecast_days=16`;
+                const res = await fetch(url);
+                const data = await res.json();
+                weather.current = data.current ? { t: data.current.temperature_2m, code: data.current.weather_code } : null;
+                weather.daily = {};
+                if (data.daily && data.daily.time) {
+                    data.daily.time.forEach((d, i) => {
+                        weather.daily[d] = {
+                            code: data.daily.weather_code[i],
+                            max: data.daily.temperature_2m_max[i],
+                            min: data.daily.temperature_2m_min[i],
+                            rain: data.daily.precipitation_probability_max[i]
+                        };
+                    });
+                }
+                renderWeatherStrip();
+                renderTodayCard();
+                if (state.itinerary.length) renderItinerary();
+            } catch (e) {
+                console.warn('Meteo non disponibile', e);
+            }
+        }
+
+        function weatherBadge(day) {
+            const w = weather.daily[isoDate(dayNumFromKey(day))];
+            if (!w) return '';
+            const [emoji, label] = wmo(w.code);
+            const rain = (w.rain || 0) >= 30 ? ` · 💧${w.rain}%` : '';
+            return `<span class="text-xs font-semibold bg-sky-50 border border-sky-200 text-sky-700 px-2.5 py-1 rounded-lg" title="Previsioni: ${label}">${emoji} ${Math.round(w.min)}° / ${Math.round(w.max)}°${rain}</span>`;
+        }
+
+        function renderWeatherStrip() {
+            const el = document.getElementById('weather-strip');
+            if (!el) return;
+            if (!weather.current) { el.innerHTML = ''; return; }
+            const [emoji, label] = wmo(weather.current.code);
+            const hasTripForecast = DAYS_ORDER.some(d => weather.daily[isoDate(dayNumFromKey(d))]);
+            el.innerHTML = `
+                <div class="bg-white border border-slate-200 rounded-2xl px-4 py-3 text-sm flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span class="font-semibold text-slate-700">${emoji} Adesso a Bucarest: ${Math.round(weather.current.t)}°C, ${label}</span>
+                    <span class="text-xs text-slate-500">${hasTripForecast
+                        ? 'Le previsioni dei giorni di viaggio sono nelle schede dei giorni.'
+                        : 'Le previsioni dei giorni di viaggio compariranno qui circa 2 settimane prima della partenza.'}</span>
+                </div>`;
+        }
+
+        // ---- VISTA "OGGI" ----------------------------------------------------------
+        function todayCardShell(icon, title, body) {
+            return `
+                <div class="bg-gradient-to-r from-amber-300 to-amber-200 text-blue-950 rounded-2xl px-4 py-3 shadow-sm border border-amber-300/60">
+                    <p class="font-bold text-sm">${icon} ${title}</p>
+                    ${body ? `<div class="text-sm mt-0.5">${body}</div>` : ''}
+                </div>`;
+        }
+
+        function renderTodayCard() {
+            const el = document.getElementById('today-card');
+            if (!el) return;
+            const st = tripStatus();
+            if (st.phase === 'before') {
+                el.innerHTML = todayCardShell('🗓️',
+                    st.days === 1 ? 'Si parte domani!' : `Mancano ${st.days} giorni alla partenza`,
+                    `Bucarest ti aspetta dal ${DAY_NUMS[0]} al ${DAY_NUMS[DAY_NUMS.length - 1]} ${TRIP_MONTH_NAME} ${TRIP_YEAR}.`);
+            } else if (st.phase === 'after') {
+                el.innerHTML = todayCardShell('✈️', 'Viaggio concluso', 'Spero sia stato fantastico!');
+            } else {
+                const w = weather.daily[isoDate(st.dayNum)];
+                const wTxt = w ? ` • ${wmo(w.code)[0]} ${Math.round(w.min)}°/${Math.round(w.max)}°` : '';
+                const title = `Oggi • ${weekdayOf(st.dayNum)} ${st.dayNum} ${TRIP_MONTH_NAME}${wTxt}`;
+                let body = '';
+                if (state.itinerary.length) {
+                    const next = getNextActivity();
+                    if (next) {
+                        const delta = timeToMin(next.time) - (st.now.h * 60 + st.now.min);
+                        const loc = (next.location || '').trim();
+                        body = `Prossima tappa alle <b>${escapeHtml(next.time)}</b> (tra ${fmtDelta(delta)}): ${escapeHtml(next.title)}`
+                            + (loc ? ` — <a class="underline font-semibold" target="_blank" rel="noopener" href="${escapeHtml(mapsPlaceUrl(loc))}">📍 Apri su Maps</a>` : '');
+                    } else {
+                        body = 'Per oggi non ci sono altre tappe. Buona serata! 🌙';
+                    }
+                }
+                el.innerHTML = todayCardShell('📍', title, body);
+            }
+        }
+
+        let lastNextId = null;
+        function tick() {
+            renderTodayCard();
+            const n = getNextActivity();
+            const id = n ? n.id : null;
+            if (id !== lastNextId) renderItinerary();
+        }
+
+        // ---- FOTO DELLE TAPPE (Wikipedia, senza chiave) --------------------------------
+        const wikiCache = (() => {
+            try { return JSON.parse(localStorage.getItem('wiki_img_cache') || '{}'); } catch (e) { return {}; }
+        })();
+        const wikiPending = {};
+        function saveWikiCache() {
+            try { localStorage.setItem('wiki_img_cache', JSON.stringify(wikiCache)); } catch (e) {}
+        }
+        function fetchWikiImage(query) {
+            const q = (query || '').trim();
+            if (!q) return Promise.resolve(null);
+            if (q in wikiCache) return Promise.resolve(wikiCache[q] || null);
+            if (wikiPending[q]) return wikiPending[q];
+            wikiPending[q] = (async () => {
+                try {
+                    const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*'
+                        + '&generator=search&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=480'
+                        + '&gsrsearch=' + encodeURIComponent(q);
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    const pages = Object.values((data.query && data.query.pages) || {}).sort((a, b) => a.index - b.index);
+                    const hit = pages.find(p => p.thumbnail && p.thumbnail.source);
+                    wikiCache[q] = hit ? hit.thumbnail.source : '';
+                    saveWikiCache();
+                    return wikiCache[q] || null;
+                } catch (e) {
+                    return null;
+                } finally {
+                    delete wikiPending[q];
+                }
+            })();
+            return wikiPending[q];
+        }
+
+        window.updatePhotoPreview = () => {
+            const url = safeUrl(document.getElementById('act-image').value.trim());
+            const img = document.getElementById('act-image-preview');
+            if (url) {
+                img.src = url;
+                img.classList.remove('hidden');
+            } else {
+                img.removeAttribute('src');
+                img.classList.add('hidden');
+            }
+        };
+
+        window.findPhoto = async () => {
+            const title = document.getElementById('act-title').value.trim();
+            const loc = document.getElementById('act-location').value.trim();
+            if (!title && !loc) { showToast('Scrivi prima il titolo della tappa'); return; }
+            const btn = document.getElementById('act-image-btn');
+            btn.disabled = true;
+            btn.textContent = 'Cerco...';
+            const cleaned = title.replace(/\(.*?\)/g, '').split(/[&,\/]/)[0].trim();
+            let url = cleaned ? await fetchWikiImage(cleaned + ' Bucharest') : null;
+            if (!url && cleaned) url = await fetchWikiImage(cleaned);
+            if (!url && loc && !safeUrl(loc)) url = await fetchWikiImage(loc.split(',')[0]);
+            btn.disabled = false;
+            btn.textContent = '🔍 Cerca foto';
+            if (url) {
+                document.getElementById('act-image').value = url;
+                updatePhotoPreview();
+                showToast('Foto trovata: controlla l\u2019anteprima');
+            } else {
+                showToast('Nessuna foto trovata, incolla un link a mano');
+            }
+        };
+
+        // ---- CONVERTITORE RON <-> EURO -------------------------------------------------
+        let rate = 5.0;
+        let rateNote = 'Tasso stimato (non aggiornato): puoi modificarlo a mano.';
+
+        async function loadRate() {
+            try {
+                const res = await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=RON');
+                const data = await res.json();
+                if (data.rates && data.rates.RON) {
+                    rate = data.rates.RON;
+                    rateNote = `Tasso BCE del ${data.date}`;
+                }
+            } catch (e) {}
+            syncRateUI();
+        }
+
+        function syncRateUI() {
+            const input = document.getElementById('conv-rate');
+            const note = document.getElementById('conv-note');
+            if (input) input.value = Number(rate).toFixed(4);
+            if (note) note.textContent = rateNote;
+        }
+
+        window.convFrom = (side) => {
+            const r = parseFloat(document.getElementById('conv-rate').value) || rate;
+            const eur = document.getElementById('conv-eur');
+            const ron = document.getElementById('conv-ron');
+            if (side === 'ron') {
+                const v = parseFloat(ron.value);
+                eur.value = isNaN(v) ? '' : (v / r).toFixed(2);
+            } else {
+                const v = parseFloat(eur.value);
+                ron.value = isNaN(v) ? '' : (v * r).toFixed(2);
+            }
+        };
+
+        window.openConverterModal = () => {
+            syncRateUI();
+            const modal = document.getElementById('converter-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('conv-ron').focus();
+        };
+
+        // ---- NAVIGAZIONE GIORNI (pillole e select dinamici) ----------------------------
+        function renderDayPills() {
+            const el = document.getElementById('day-pills');
+            if (!el) return;
+            const on = 'day-pill bg-blue-600 text-white px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-sm transition whitespace-nowrap';
+            const off = 'day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap';
+            const items = [{ key: 'all', label: 'Tutti i giorni' }]
+                .concat(DAY_NUMS.map(n => ({ key: dayKey(n), label: `${n} Gen (${weekdayOf(n).slice(0, 3)})` })));
+            el.innerHTML = items.map(i =>
+                `<button onclick="filterDay('${i.key}')" data-day="${i.key}" class="${state.selectedDay === i.key ? on : off}">${i.label}</button>`
+            ).join('');
+        }
+
+        function populateDaySelect() {
+            document.getElementById('act-day').innerHTML = DAY_NUMS.map(n =>
+                `<option value="${dayKey(n)}">${n} ${TRIP_MONTH_NAME} (${weekdayOf(n)})</option>`
+            ).join('');
+        }
+
+        function initUiExtras() {
+            const st = tripStatus();
+            if (st.phase === 'during') state.selectedDay = st.key; // durante il viaggio apre il giorno di oggi
+            renderDayPills();
+            populateDaySelect();
+            renderTodayCard();
+            loadWeather();
+            loadRate();
+            setInterval(tick, 60000);
+        }
+
         let state = {
             itinerary: [],
             info: [],
@@ -462,6 +844,7 @@
         }
 
         async function initApp() {
+            initUiExtras();
             const { config: fbConfig, isEnv } = getActiveFirebaseConfig();
             if (typeof __app_id !== 'undefined') appId = __app_id;
 
@@ -583,7 +966,8 @@
                 cost: parseFloat(document.getElementById('act-cost').value) || 0,
                 location: document.getElementById('act-location').value.trim(),
                 notes: document.getElementById('act-notes').value.trim(),
-                booked: document.getElementById('act-booked').checked
+                booked: document.getElementById('act-booked').checked,
+                image: document.getElementById('act-image').value.trim()
             };
 
             if (isCloudMode && currentUser) {
@@ -614,6 +998,7 @@
         };
 
         window.deleteActivity = async (id) => {
+            if (!confirm('Eliminare questa tappa?')) return;
             if (isCloudMode && currentUser) {
                 await deleteDoc(getDocRef('itinerario_bucarest', id));
             } else {
@@ -648,6 +1033,7 @@
         });
 
         window.deleteInfo = async (id) => {
+            if (!confirm('Eliminare questa scheda?')) return;
             if (isCloudMode && currentUser) {
                 await deleteDoc(getDocRef('info_bucarest', id));
             } else {
@@ -684,6 +1070,7 @@
         });
 
         window.deleteExpense = async (id) => {
+            if (!confirm('Eliminare questa voce di spesa?')) return;
             if (isCloudMode && currentUser) {
                 await deleteDoc(getDocRef('spese_bucarest', id));
             } else {
@@ -717,33 +1104,37 @@
 
         function renderItinerary() {
             const container = document.getElementById('itinerary-container');
-            const daysOrder = ['4 Gennaio', '5 Gennaio', '6 Gennaio', '7 Gennaio', '8 Gennaio'];
-            const daySubtitles = {
-                '4 Gennaio': 'Domenica • Arrivo e Centro Storico',
-                '5 Gennaio': 'Lunedì • Parlamento e Calea Victoriei',
-                '6 Gennaio': 'Martedì • Relax alle Terme di Bucarest',
-                '7 Gennaio': 'Mercoledì • Parchi, Musei e Quartiere Nord',
-                '8 Gennaio': 'Giovedì • Ultimi acquisti e Rientro'
-            };
-
-            const daysToRender = state.selectedDay === 'all' ? daysOrder : [state.selectedDay];
+            const daysToRender = state.selectedDay === 'all' ? DAYS_ORDER : [state.selectedDay];
+            const st = tripStatus();
+            const nextAct = getNextActivity();
+            const nowMin = st.phase === 'during' ? st.now.h * 60 + st.now.min : -1;
             let html = '';
 
             daysToRender.forEach(day => {
-                const activities = state.itinerary
-                    .filter(a => a.day === day)
-                    .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-
+                const n = dayNumFromKey(day);
+                const activities = activitiesOf(day);
                 const dayTotal = activities.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
+                const isToday = st.phase === 'during' && st.key === day;
+                const stops = dayRouteStops(day);
+                const routeBar = stops.length >= 2 ? `
+                    <div class="px-5 py-2 bg-blue-50/60 border-b border-slate-200 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        <span class="font-semibold text-blue-900">🧭 Percorso del giorno su Google Maps</span>
+                        <a href="${escapeHtml(routeUrl(stops, 'walking'))}" target="_blank" rel="noopener" class="font-semibold text-blue-600 hover:underline">🚶 A piedi</a>
+                        <a href="${escapeHtml(routeUrl(stops, 'driving'))}" target="_blank" rel="noopener" class="font-semibold text-blue-600 hover:underline">🚕 In auto / Bolt</a>
+                        ${stops.length > 10 ? '<span class="text-slate-400">(prime 10 tappe)</span>' : ''}
+                    </div>` : '';
 
                 html += `
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                <div class="bg-white rounded-2xl border ${isToday ? 'border-amber-300 ring-2 ring-amber-200' : 'border-slate-200'} shadow-xs overflow-hidden">
                     <div class="bg-slate-100/80 px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 class="font-bold text-slate-800 text-base">${day}</h3>
-                            <p class="text-xs text-slate-500">${daySubtitles[day] || ''}</p>
+                            <h3 class="font-bold text-slate-800 text-base">${day}
+                                ${isToday ? '<span class="ml-2 text-[11px] font-bold bg-amber-400 text-blue-950 px-2 py-0.5 rounded-full align-middle">OGGI</span>' : ''}
+                            </h3>
+                            <p class="text-xs text-slate-500">${weekdayOf(n)} • ${DAY_THEMES[n] || ''}</p>
                         </div>
-                        <div class="flex items-center gap-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            ${weatherBadge(day)}
                             <span class="text-xs font-semibold bg-white border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">
                                 Stima giorno: € ${dayTotal.toFixed(0)}
                             </span>
@@ -752,6 +1143,7 @@
                             </button>
                         </div>
                     </div>
+                    ${routeBar}
 
                     <div class="divide-y divide-slate-100">
                         ${activities.length === 0 ? `
@@ -760,19 +1152,27 @@
                             </div>
                         ` : activities.map(act => {
                             const badge = getCategoryBadge(act.category);
-                            const mapsUrl = act.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.location)}` : null;
+                            const mapsUrl = act.location ? mapsPlaceUrl(act.location) : null;
+                            const isNext = !!nextAct && nextAct.id === act.id;
+                            const isPast = isToday && !isNext && timeToMin(act.time) <= nowMin;
+                            const photoUrl = safeUrl(act.image);
+                            const hint = PHOTO_HINTS[act.id];
+                            const photoHtml = photoUrl
+                                ? `<img src="${escapeHtml(photoUrl)}" alt="" loading="lazy" onerror="this.remove()" class="w-16 h-16 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border border-slate-200 bg-slate-100">`
+                                : (hint ? `<img data-wiki="${escapeHtml(hint)}" alt="" class="hidden w-16 h-16 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border border-slate-200 bg-slate-100">` : '');
                             return `
-                            <div class="p-4 sm:px-5 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div class="flex items-start gap-3.5">
+                            <div class="p-4 sm:px-5 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isNext ? 'bg-amber-50 ring-2 ring-inset ring-amber-300' : ''} ${isPast ? 'opacity-60' : ''}">
+                                <div class="flex items-start gap-3.5 min-w-0 flex-1">
                                     <!-- Orario -->
                                     <div class="bg-blue-50 text-blue-800 font-bold text-xs px-2.5 py-1.5 rounded-lg border border-blue-100 shrink-0 mt-0.5">
                                         ${escapeHtml(act.time)}
                                     </div>
 
                                     <!-- Dettagli -->
-                                    <div class="space-y-1">
+                                    <div class="space-y-1 min-w-0 flex-1">
                                         <div class="flex flex-wrap items-center gap-2">
                                             <h4 class="font-semibold text-slate-800 text-sm sm:text-base">${escapeHtml(act.title)}</h4>
+                                            ${isNext ? '<span class="text-[11px] font-bold bg-amber-400 text-blue-950 px-2 py-0.5 rounded-full">⏭ PROSSIMA</span>' : ''}
                                             <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border ${badge.bg}">
                                                 ${badge.icon} ${badge.label}
                                             </span>
@@ -791,8 +1191,8 @@
 
                                         <div class="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-slate-500">
                                             ${act.location ? `
-                                                <a href="${mapsUrl}" target="_blank" rel="noopener" class="text-blue-600 hover:underline flex items-center gap-1">
-                                                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${escapeHtml(act.location)}
+                                                <a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener" class="text-blue-600 hover:underline flex items-center gap-1">
+                                                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${escapeHtml(safeUrl(act.location) ? 'Apri su Maps' : act.location)}
                                                 </a>
                                             ` : ''}
                                             ${Number(act.cost) > 0 ? `
@@ -800,6 +1200,8 @@
                                             ` : ''}
                                         </div>
                                     </div>
+
+                                    ${photoHtml}
                                 </div>
 
                                 <!-- Azioni Edit / Delete -->
@@ -820,7 +1222,21 @@
             });
 
             container.innerHTML = html;
+
+            // Foto automatiche da Wikipedia per le tappe senza immagine propria
+            container.querySelectorAll('img[data-wiki]').forEach(img => {
+                fetchWikiImage(img.dataset.wiki).then(url => {
+                    if (url && img.isConnected) {
+                        img.onload = () => img.classList.remove('hidden');
+                        img.onerror = () => img.remove();
+                        img.src = url;
+                    }
+                });
+            });
+
             lucide.createIcons();
+            renderTodayCard();
+            lastNextId = nextAct ? nextAct.id : null;
         }
 
         function renderInfo() {
@@ -919,13 +1335,7 @@
 
         window.filterDay = (day) => {
             state.selectedDay = day;
-            document.querySelectorAll('.day-pill').forEach(btn => {
-                if (btn.dataset.day === day) {
-                    btn.className = 'day-pill bg-blue-600 text-white px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-sm transition whitespace-nowrap';
-                } else {
-                    btn.className = 'day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap';
-                }
-            });
+            renderDayPills();
             renderItinerary();
         };
 
@@ -947,10 +1357,12 @@
                     document.getElementById('act-location').value = act.location || '';
                     document.getElementById('act-notes').value = act.notes || '';
                     document.getElementById('act-booked').checked = !!act.booked;
+                    document.getElementById('act-image').value = act.image || '';
                 }
             } else if (defaultDay) {
                 document.getElementById('act-day').value = defaultDay;
             }
+            updatePhotoPreview();
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1022,6 +1434,7 @@
         };
 
         window.resetToDefaultData = async () => {
+            if (!confirm("Le tappe originali torneranno come all'inizio (modifiche incluse). Continuare?")) return;
             if (isCloudMode && currentUser) {
                 for (const item of INITIAL_ITINERARY) await setDoc(getDocRef('itinerario_bucarest', item.id), item);
                 for (const info of INITIAL_INFO) await setDoc(getDocRef('info_bucarest', info.id), info);
