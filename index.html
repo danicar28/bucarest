@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viaggio Bucarest • 4-8 Gennaio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-active {
+            border-bottom: 2px solid #2563eb;
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+        /* Nascondi scrollbar orizzontale sui filtri giorni su mobile */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header Principale -->
+    <header class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="bg-amber-400 text-blue-950 p-2.5 rounded-xl shadow-inner font-bold text-xl">
+                        🇷🇴
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Viaggio a Bucarest</h1>
+                        <p class="text-blue-200 text-xs sm:text-sm font-medium">4 – 8 Gennaio • Itinerario Condiviso</p>
+                    </div>
+                </div>
+
+                <!-- Stato Connessione Cloud & Impostazioni -->
+                <div class="flex items-center gap-2">
+                    <div id="sync-status" class="flex items-center gap-1.5 bg-blue-950/60 border border-blue-700/50 px-3 py-1.5 rounded-full text-xs">
+                        <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="sync-text" class="text-blue-100">Connessione...</span>
+                    </div>
+                    <button onclick="openConfigModal()" title="Impostazioni Firebase & Ripristino" class="p-2 bg-blue-800/70 hover:bg-blue-700 rounded-xl transition text-blue-100">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra di Navigazione Tab -->
+            <nav class="flex gap-6 mt-4 -mb-4 border-b border-blue-800/60 text-sm">
+                <button id="tab-itinerario" onclick="switchTab('itinerario')" class="pb-3 text-white font-semibold border-b-2 border-amber-400 flex items-center gap-2 transition">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i> Itinerario
+                </button>
+                <button id="tab-info" onclick="switchTab('info')" class="pb-3 text-blue-200 hover:text-white flex items-center gap-2 transition">
+                    <i data-lucide="info" class="w-4 h-4"></i> Info & Voli
+                </button>
+                <button id="tab-spese" onclick="switchTab('spese')" class="pb-3 text-blue-200 hover:text-white flex items-center gap-2 transition">
+                    <i data-lucide="wallet" class="w-4 h-4"></i> Budget & Spese
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Contenuto Principale -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+
+        <!-- SEZIONE 1: ITINERARIO -->
+        <section id="view-itinerario" class="space-y-5">
+            <!-- Filtri Giorno + Pulsante Aggiungi -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <button onclick="filterDay('all')" data-day="all" class="day-pill bg-blue-600 text-white px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-sm transition whitespace-nowrap">
+                        Tutti i giorni
+                    </button>
+                    <button onclick="filterDay('4 Gennaio')" data-day="4 Gennaio" class="day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap">
+                        4 Gen (Dom)
+                    </button>
+                    <button onclick="filterDay('5 Gennaio')" data-day="5 Gennaio" class="day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap">
+                        5 Gen (Lun)
+                    </button>
+                    <button onclick="filterDay('6 Gennaio')" data-day="6 Gennaio" class="day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap">
+                        6 Gen (Mar)
+                    </button>
+                    <button onclick="filterDay('7 Gennaio')" data-day="7 Gennaio" class="day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap">
+                        7 Gen (Mer)
+                    </button>
+                    <button onclick="filterDay('8 Gennaio')" data-day="8 Gennaio" class="day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap">
+                        8 Gen (Gio)
+                    </button>
+                </div>
+
+                <button onclick="openActivityModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition shrink-0">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Aggiungi Tappa
+                </button>
+            </div>
+
+            <!-- Contenitore Giorni e Tappe -->
+            <div id="itinerary-container" class="space-y-6">
+                <!-- Popolato dinamicamente via JS -->
+            </div>
+        </section>
+
+        <!-- SEZIONE 2: INFO UTILI & VOLI -->
+        <section id="view-info" class="hidden space-y-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Informazioni Utili, Voli & Alloggio</h2>
+                    <p class="text-xs text-slate-500">Dettagli condivisi con tutto il gruppo (editabili da tutti)</p>
+                </div>
+                <button onclick="openInfoModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Nuova Scheda
+                </button>
+            </div>
+
+            <div id="info-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Popolato dinamicamente via JS -->
+            </div>
+        </section>
+
+        <!-- SEZIONE 3: BUDGET & SPESE -->
+        <section id="view-spese" class="hidden space-y-5">
+            <!-- Riepilogo Totali -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500 uppercase">Totale Tappe Itinerario</p>
+                    <p id="total-itinerary-cost" class="text-2xl font-bold text-slate-800 mt-1">€ 0.00</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500 uppercase">Spese Extra / Voli / Hotel</p>
+                    <p id="total-extra-cost" class="text-2xl font-bold text-slate-800 mt-1">€ 0.00</p>
+                </div>
+                <div class="bg-gradient-to-br from-blue-600 to-indigo-700 p-4 rounded-2xl text-white shadow-md">
+                    <p class="text-xs font-medium text-blue-100 uppercase">Stima Totale a Persona</p>
+                    <p id="grand-total-cost" class="text-2xl font-bold mt-1">€ 0.00</p>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+                <h2 class="text-lg font-bold text-slate-800">Voci di Spesa Generali</h2>
+                <button onclick="openExpenseModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Aggiungi Spesa
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div id="expenses-container" class="divide-y divide-slate-100">
+                    <!-- Popolato dinamicamente via JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODALE: AGGIUNGI / MODIFICA TAPPA -->
+    <div id="activity-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="activity-modal-title" class="text-lg font-bold text-slate-800">Nuova Tappa</h3>
+                <button onclick="closeModal('activity-modal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="activity-form" class="space-y-4">
+                <input type="hidden" id="act-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Giorno</label>
+                        <select id="act-day" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="4 Gennaio">4 Gennaio (Domenica)</option>
+                            <option value="5 Gennaio">5 Gennaio (Lunedì)</option>
+                            <option value="6 Gennaio">6 Gennaio (Martedì)</option>
+                            <option value="7 Gennaio">7 Gennaio (Mercoledì)</option>
+                            <option value="8 Gennaio">8 Gennaio (Giovedì)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Orario</label>
+                        <input type="time" id="act-time" required value="10:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Titolo Attività / Luogo</label>
+                    <input type="text" id="act-title" required placeholder="Es. Terme di Bucarest / Cena a Caru' cu Bere" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+                        <select id="act-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="visita">🏛️ Visita / Attrazione</option>
+                            <option value="cibo">🍽️ Ristorante / Cibo</option>
+                            <option value="trasporto">✈️ Volo / Trasporto</option>
+                            <option value="relax">🧖‍♂️ Terme / Relax</option>
+                            <option value="nightlife">🍸 Sera / Locali</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Costo Stimato (€)</label>
+                        <input type="number" step="0.5" min="0" id="act-cost" placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Indirizzo / Link Google Maps (opzionale)</label>
+                    <input type="text" id="act-location" placeholder="Es. Strada Stavropoleos 5, București" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Note / Dettagli prenotazione</label>
+                    <textarea id="act-notes" rows="2" placeholder="Orari ingresso, consigli, cosa portare..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                </div>
+
+                <label class="flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" id="act-booked" class="w-4 h-4 text-blue-600 rounded border-slate-300">
+                    <span class="text-sm font-medium text-slate-700">Già prenotato / Biglietti acquistati</span>
+                </label>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('activity-modal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Annulla</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-sm transition">Salva Tappa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE: AGGIUNGI / MODIFICA INFO -->
+    <div id="info-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="info-modal-title" class="text-lg font-bold text-slate-800">Nuova Informazione</h3>
+                <button onclick="closeModal('info-modal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="info-form" class="space-y-4">
+                <input type="hidden" id="info-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Titolo Scheda</label>
+                    <input type="text" id="info-title" required placeholder="Es. Voli Andata e Ritorno" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Icona</label>
+                    <select id="info-type" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="plane">✈️ Voli & Aeroporto</option>
+                        <option value="hotel">🏨 Alloggio / Airbnb</option>
+                        <option value="bus">🚌 Trasporti / Metro / Bolt</option>
+                        <option value="coins">💱 Valuta (RON) & Pagamenti</option>
+                        <option value="alert">📌 Numeri Utili / Consigli</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Dettagli</label>
+                    <textarea id="info-content" rows="4" required placeholder="Inserisci orari, indirizzi, codici o consigli..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('info-modal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Annulla</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-sm transition">Salva Info</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE: AGGIUNGI / MODIFICA SPESA -->
+    <div id="expense-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="expense-modal-title" class="text-lg font-bold text-slate-800">Nuova Voce di Spesa</h3>
+                <button onclick="closeModal('expense-modal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="expense-form" class="space-y-4">
+                <input type="hidden" id="exp-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Descrizione Spesa</label>
+                    <input type="text" id="exp-title" required placeholder="Es. Volo A/R, Alloggio 4 notti, Abbonamento Metro..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+                        <select id="exp-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="Voli">✈️ Voli</option>
+                            <option value="Alloggio">🏨 Alloggio</option>
+                            <option value="Trasporti">🚕 Trasporti</option>
+                            <option value="Extra">🎟️ Extra / Varie</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Importo a persona (€)</label>
+                        <input type="number" step="0.5" min="0" required id="exp-cost" placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Stato Pagamento</label>
+                    <select id="exp-status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="Pagato">✅ Già Pagato</option>
+                        <option value="Da pagare">⏳ Da pagare in loco / saldo</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('expense-modal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Annulla</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-sm transition">Salva Spesa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE: CONFIGURAZIONE FIREBASE & RIPRISTINO -->
+    <div id="config-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-bold text-slate-800">Connessione Firebase & Dati</h3>
+                <button onclick="closeModal('config-modal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                L'app è configurata per il tuo progetto <strong>viaggio-bucarest</strong>. Se vedi stato "Locale", verifica nella Console Firebase che in <strong>Firestore > Regole</strong> sia impostato <code>allow read, write: if true;</code> e che in <strong>Authentication</strong> sia attivo <strong>Anonimo</strong>.
+            </p>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Configurazione Firebase (JSON)</label>
+                <textarea id="firebase-config-input" rows="5" class="w-full font-mono text-xs rounded-xl border border-slate-300 p-3 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="resetToDefaultData()" class="px-3 py-2 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-xl transition">
+                    Ripristina Dati Excel Iniziali
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal('config-modal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Chiudi</button>
+                    <button type="button" onclick="saveFirebaseConfig()" class="px-4 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-sm transition">Applica Config</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifiche -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">Salvato!</span>
+    </div>
+
+    <!-- Firebase SDK & Logica Applicazione -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. CONFIGURAZIONE FIREBASE (Configurata per viaggio-bucarest!)
+        // =========================================================================
+        const MANUAL_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyC-OI46DYCRrwCr_vU4OLkF9fC2GOYig4I",
+            authDomain: "viaggio-bucarest.firebaseapp.com",
+            projectId: "viaggio-bucarest",
+            storageBucket: "viaggio-bucarest.firebasestorage.app",
+            messagingSenderId: "211720693693",
+            appId: "1:211720693693:web:b359bb00bce080ec3994d4",
+            measurementId: "G-8WT823SZQ5"
+        };
+
+        // =========================================================================
+        // 2. DATI INIZIALI ESTRATTI DAL FILE EXCEL (Viaggio Bucarest 4-8 Gennaio)
+        // =========================================================================
+        const INITIAL_ITINERARY = [
+            // 4 GENNAIO
+            { id: 't1', day: '4 Gennaio', time: '09:30', title: 'Arrivo a Bucarest (Aeroporto Otopeni) & Transfer Centro', category: 'trasporto', cost: 15, location: 'Henri Coandă International Airport', notes: 'Treno diretto per Gara de Nord (5.5 RON) oppure Bolt/Uber verso il centro.', booked: true },
+            { id: 't2', day: '4 Gennaio', time: '11:30', title: 'Check-in / Deposito Bagagli in Centro Storico', category: 'trasporto', cost: 0, location: 'Lipscani, București', notes: 'Sistemazione in appartamento/hotel vicino Lipscani.', booked: true },
+            { id: 't3', day: '4 Gennaio', time: '13:00', title: 'Pranzo tipico rumeno nel quartiere Lipscani', category: 'cibo', cost: 18, location: 'Strada Lipscani, București', notes: 'Provare Sarmale, Mici e Ciorbă de burtă.', booked: false },
+            { id: 't4', day: '4 Gennaio', time: '15:00', title: 'Passeggiata Centro Storico: Chiesa Stavropoleos & Pasajul Macca-Vilacrosse', category: 'visita', cost: 0, location: 'Strada Stavropoleos 4, București', notes: 'Ingresso gratuito alla chiesa ortodossa e foto nella galleria coperta.', booked: false },
+            { id: 't5', day: '4 Gennaio', time: '17:30', title: 'Libreria Cărturești Carusel & Piazza Universității', category: 'visita', cost: 0, location: 'Strada Lipscani 55, București', notes: 'Una delle librerie più belle d’Europa, ottima per una pausa caffè all’ultimo piano.', booked: false },
+            { id: 't6', day: '4 Gennaio', time: '20:30', title: 'Cena storica da Caru’ cu Bere', category: 'cibo', cost: 28, location: 'Strada Stavropoleos 5, București', notes: 'Prenotazione consigliata con largo anticipo! Spettacoli folkloristici serali.', booked: true },
+
+            // 5 GENNAIO
+            { id: 't7', day: '5 Gennaio', time: '09:30', title: 'Colazione e visita al Palazzo del Parlamento', category: 'visita', cost: 14, location: 'Strada Izvor 2-4, București', notes: 'Portare passaporto o carta d’identità originale per il controllo sicurezza.', booked: true },
+            { id: 't8', day: '5 Gennaio', time: '12:30', title: 'Passeggiata lungo Bulevardul Unirii & Piața Unirii', category: 'visita', cost: 0, location: 'Piața Unirii, București', notes: 'Gli Champs-Élysées di Bucarest.', booked: false },
+            { id: 't9', day: '5 Gennaio', time: '13:30', title: 'Pranzo da Hanu’ lui Manuc', category: 'cibo', cost: 22, location: 'Strada Franceză 62, București', notes: 'Antico caravanserraglio del 1808 con corte interna spettacolare.', booked: false },
+            { id: 't10', day: '5 Gennaio', time: '15:30', title: 'Calea Victoriei, Piazza della Rivoluzione & Ateneo Romeno', category: 'visita', cost: 4, location: 'Strada Benjamin Franklin 1-3, București', notes: 'Viale elegante con palazzi storici e pasticcerie.', booked: false },
+            { id: 't11', day: '5 Gennaio', time: '20:00', title: 'Cena e serata nei locali di Lipscani / Control Club', category: 'nightlife', cost: 25, location: 'Strada Constantin Mille 4, București', notes: 'Musica dal vivo e cocktail bar.', booked: false },
+
+            // 6 GENNAIO
+            { id: 't12', day: '6 Gennaio', time: '10:00', title: 'Partenza per le Terme di Bucarest (Therme București)', category: 'trasporto', cost: 8, location: 'Calea Bucureștilor 1K, Balotești', notes: 'Bus 442 da Piața Presei o Bolt condiviso (circa 25 min).', booked: false },
+            { id: 't13', day: '6 Gennaio', time: '10:45', title: 'Giornata alle Terme (Zone The Palm & Elysium)', category: 'relax', cost: 38, location: 'Therme București', notes: 'Portare costume, ciabatte e telo (oppure noleggio in loco). Piscine termali calde esterne!', booked: true },
+            { id: 't14', day: '6 Gennaio', time: '14:00', title: 'Pranzo interno alle Terme (Humboldt / The Mango Tree)', category: 'cibo', cost: 16, location: 'Therme București', notes: 'Si paga tutto con il braccialetto elettronico e si salda all’uscita.', booked: false },
+            { id: 't15', day: '6 Gennaio', time: '18:30', title: 'Rientro a Bucarest & Cena leggera / Street Food', category: 'cibo', cost: 15, location: 'Centrul Vechi, București', notes: 'Provare i Covrigi (pretzel caldi) e i Papanași come dolce.', booked: false },
+
+            // 7 GENNAIO
+            { id: 't16', day: '7 Gennaio', time: '10:00', title: 'Parco Herăstrău (Regele Mihai I) & Arco di Trionfo', category: 'visita', cost: 0, location: 'Șoseaua Pavel D. Kiseleff, București', notes: 'Passeggiata intorno al lago ghiacciato.', booked: false },
+            { id: 't17', day: '7 Gennaio', time: '11:30', title: 'Museo Nazionale del Villaggio (Muzeul Satului)', category: 'visita', cost: 6, location: 'Șoseaua Pavel D. Kiseleff 28-30, București', notes: 'Museo all’aperto con case tradizionali contadine da tutta la Romania.', booked: false },
+            { id: 't18', day: '7 Gennaio', time: '14:00', title: 'Pranzo zona Nord / Dorobanți', category: 'cibo', cost: 20, location: 'Calea Dorobanților, București', notes: 'Quartiere moderno con ottimi bistrot.', booked: false },
+            { id: 't19', day: '7 Gennaio', time: '16:30', title: 'Palazzo Primăverii (Casa di Ceaușescu)', category: 'visita', cost: 13, location: 'Bulevardul Primăverii 50, București', notes: 'Visita guidata nella residenza privata dell’ex dittatore.', booked: false },
+            { id: 't20', day: '7 Gennaio', time: '20:30', title: 'Cena di arrivederci a Bucarest', category: 'cibo', cost: 25, location: 'Centrul Vechi, București', notes: 'Ultima serata insieme nel centro storico.', booked: false },
+
+            // 8 GENNAIO
+            { id: 't21', day: '8 Gennaio', time: '09:30', title: 'Check-out & Colazione / Shopping souvenir', category: 'cibo', cost: 10, location: 'Centrul Vechi, București', notes: 'Acquisto souvenir e prodotti locali.', booked: false },
+            { id: 't22', day: '8 Gennaio', time: '11:30', title: 'Trasferimento verso Aeroporto Otopeni (OTP)', category: 'trasporto', cost: 8, location: 'Henri Coandă International Airport', notes: 'Arrivare almeno 2 ore prima del volo.', booked: false },
+            { id: 't23', day: '8 Gennaio', time: '14:15', title: 'Volo di rientro in Italia', category: 'trasporto', cost: 0, location: 'Aeroporto Otopeni', notes: 'Fine del viaggio!', booked: true }
+        ];
+
+        const INITIAL_INFO = [
+            { id: 'i1', type: 'plane', title: 'Voli Andata & Ritorno', content: 'Andata: 4 Gennaio (arrivo mattina a Otopeni OTP)\nRitorno: 8 Gennaio (partenza pomeriggio da OTP)\nRicordarsi check-in online 24h prima.' },
+            { id: 'i2', type: 'hotel', title: 'Alloggio Centro Storico', content: 'Zona Lipscani / Piața Universității.\nCheck-in dalle 14:00 (possibilità deposito bagagli al mattino). Check-out entro le 10:30.' },
+            { id: 'i3', type: 'bus', title: 'Spostamenti & App Utili', content: '• Scaricare app BOLT e UBER (costano pochissimo in città).\n• Metro: si paga direttamente avvicinando la carta contactless ai tornelli (3 RON a corsa).\n• Treno Aeroporto <-> Gara de Nord ogni 40 min.' },
+            { id: 'i4', type: 'coins', title: 'Valuta, Clima & Documenti', content: '• Valuta: Leu Rumeno (1 € ≈ 4,97 RON). Si paga ovunque con carta (Revolut/bancoposta/bancomat).\n• Clima: Gennaio freddo (-2°C / +4°C), portare giacca pesante, guanti e cappello.\n• Documenti: Carta d’identità valida per l’espatrio o Passaporto.' }
+        ];
+
+        const INITIAL_EXPENSES = [
+            { id: 'e1', title: 'Volo A/R Italia - Bucarest', category: 'Voli', cost: 95, status: 'Pagato' },
+            { id: 'e2', title: 'Alloggio 4 Notti (quota a persona)', category: 'Alloggio', cost: 120, status: 'Pagato' },
+            { id: 'e3', title: 'Cassa comune Bolt / Metro / Trasporti', category: 'Trasporti', cost: 25, status: 'Da pagare' }
+        ];
+
+        // =========================================================================
+        // 3. STATO APPLICAZIONE & GESTIONE FIREBASE
+        // =========================================================================
+        let state = {
+            itinerary: [],
+            info: [],
+            expenses: [],
+            selectedDay: 'all',
+            currentTab: 'itinerario'
+        };
+
+        let db = null;
+        let auth = null;
+        let isCloudMode = false;
+        let useArtifactPath = false;
+        let appId = 'default-app-id';
+        let currentUser = null;
+
+        function getActiveFirebaseConfig() {
+            const saved = sessionStorage.getItem('custom_firebase_config');
+            if (saved) {
+                try { return { config: JSON.parse(saved), isEnv: false }; } catch (e) {}
+            }
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try { return { config: JSON.parse(__firebase_config), isEnv: true }; } catch (e) {}
+            }
+            if (MANUAL_FIREBASE_CONFIG) {
+                return { config: MANUAL_FIREBASE_CONFIG, isEnv: false };
+            }
+            return { config: null, isEnv: false };
+        }
+
+        function getColRef(colName) {
+            if (useArtifactPath) {
+                return collection(db, 'artifacts', appId, 'public', 'data', colName);
+            }
+            return collection(db, colName);
+        }
+
+        function getDocRef(colName, docId) {
+            if (useArtifactPath) {
+                return doc(db, 'artifacts', appId, 'public', 'data', colName, docId);
+            }
+            return doc(db, colName, docId);
+        }
+
+        async function initApp() {
+            const { config: fbConfig, isEnv } = getActiveFirebaseConfig();
+            if (typeof __app_id !== 'undefined') appId = __app_id;
+
+            if (fbConfig) {
+                try {
+                    const app = initializeApp(fbConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+                    useArtifactPath = isEnv;
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    currentUser = auth.currentUser;
+                    isCloudMode = true;
+                    updateConnectionUI(true, "Online • Condiviso");
+                    setupFirestoreListeners();
+                } catch (err) {
+                    console.warn("Avvio in modalità locale:", err.message);
+                    fallbackToLocal("Locale (Controlla Regole Firebase)");
+                }
+            } else {
+                fallbackToLocal("Modalità Locale");
+            }
+
+            lucide.createIcons();
+        }
+
+        function fallbackToLocal(label) {
+            isCloudMode = false;
+            updateConnectionUI(false, label);
+            state.itinerary = [...INITIAL_ITINERARY];
+            state.info = [...INITIAL_INFO];
+            state.expenses = [...INITIAL_EXPENSES];
+            renderAll();
+        }
+
+        function updateConnectionUI(online, label) {
+            const dot = document.getElementById('sync-dot');
+            const text = document.getElementById('sync-text');
+            text.textContent = label;
+            if (online) {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-xs";
+            } else {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+            }
+        }
+
+        function setupFirestoreListeners() {
+            if (!currentUser) return;
+
+            let initializedCheck = { it: false, inf: false, exp: false };
+
+            const handlePermError = (err) => {
+                if (err.code === 'permission-denied') {
+                    console.warn("Permessi Firestore non ancora aperti, uso dati locali temporanei.");
+                    fallbackToLocal("Locale (Apri Regole Firebase)");
+                }
+            };
+
+            onSnapshot(getColRef('itinerario_bucarest'), async (snapshot) => {
+                if (snapshot.empty && !initializedCheck.it) {
+                    initializedCheck.it = true;
+                    for (const item of INITIAL_ITINERARY) {
+                        await setDoc(getDocRef('itinerario_bucarest', item.id), item);
+                    }
+                    return;
+                }
+                initializedCheck.it = true;
+                state.itinerary = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderItinerary();
+                renderBudgetTotals();
+            }, handlePermError);
+
+            onSnapshot(getColRef('info_bucarest'), async (snapshot) => {
+                if (snapshot.empty && !initializedCheck.inf) {
+                    initializedCheck.inf = true;
+                    for (const item of INITIAL_INFO) {
+                        await setDoc(getDocRef('info_bucarest', item.id), item);
+                    }
+                    return;
+                }
+                initializedCheck.inf = true;
+                state.info = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderInfo();
+            }, handlePermError);
+
+            onSnapshot(getColRef('spese_bucarest'), async (snapshot) => {
+                if (snapshot.empty && !initializedCheck.exp) {
+                    initializedCheck.exp = true;
+                    for (const item of INITIAL_EXPENSES) {
+                        await setDoc(getDocRef('spese_bucarest', item.id), item);
+                    }
+                    return;
+                }
+                initializedCheck.exp = true;
+                state.expenses = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderExpenses();
+                renderBudgetTotals();
+            }, handlePermError);
+        }
+
+        // =========================================================================
+        // 4. OPERAZIONI CRUD (Salva, Modifica, Elimina, Spunta)
+        // =========================================================================
+        document.getElementById('activity-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const existingId = document.getElementById('act-id').value;
+            const id = existingId || 'act_' + Date.now();
+            const activity = {
+                id,
+                day: document.getElementById('act-day').value,
+                time: document.getElementById('act-time').value,
+                title: document.getElementById('act-title').value.trim(),
+                category: document.getElementById('act-category').value,
+                cost: parseFloat(document.getElementById('act-cost').value) || 0,
+                location: document.getElementById('act-location').value.trim(),
+                notes: document.getElementById('act-notes').value.trim(),
+                booked: document.getElementById('act-booked').checked
+            };
+
+            if (isCloudMode && currentUser) {
+                await setDoc(getDocRef('itinerario_bucarest', id), activity);
+            } else {
+                const idx = state.itinerary.findIndex(a => a.id === id);
+                if (idx >= 0) state.itinerary[idx] = activity;
+                else state.itinerary.push(activity);
+                renderAll();
+            }
+
+            closeModal('activity-modal');
+            showToast(existingId ? "Tappa aggiornata!" : "Nuova tappa aggiunta!");
+        });
+
+        window.toggleBooked = async (id) => {
+            const item = state.itinerary.find(a => a.id === id);
+            if (!item) return;
+            const updated = { ...item, booked: !item.booked };
+
+            if (isCloudMode && currentUser) {
+                await setDoc(getDocRef('itinerario_bucarest', id), updated);
+            } else {
+                item.booked = updated.booked;
+                renderItinerary();
+            }
+            showToast(updated.booked ? "Segnato come prenotato!" : "Segnato da prenotare");
+        };
+
+        window.deleteActivity = async (id) => {
+            if (isCloudMode && currentUser) {
+                await deleteDoc(getDocRef('itinerario_bucarest', id));
+            } else {
+                state.itinerary = state.itinerary.filter(a => a.id !== id);
+                renderAll();
+            }
+            showToast("Tappa eliminata");
+        };
+
+        document.getElementById('info-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const existingId = document.getElementById('info-id').value;
+            const id = existingId || 'info_' + Date.now();
+            const infoItem = {
+                id,
+                title: document.getElementById('info-title').value.trim(),
+                type: document.getElementById('info-type').value,
+                content: document.getElementById('info-content').value.trim()
+            };
+
+            if (isCloudMode && currentUser) {
+                await setDoc(getDocRef('info_bucarest', id), infoItem);
+            } else {
+                const idx = state.info.findIndex(i => i.id === id);
+                if (idx >= 0) state.info[idx] = infoItem;
+                else state.info.push(infoItem);
+                renderInfo();
+            }
+
+            closeModal('info-modal');
+            showToast("Informazione salvata!");
+        });
+
+        window.deleteInfo = async (id) => {
+            if (isCloudMode && currentUser) {
+                await deleteDoc(getDocRef('info_bucarest', id));
+            } else {
+                state.info = state.info.filter(i => i.id !== id);
+                renderInfo();
+            }
+            showToast("Scheda eliminata");
+        };
+
+        document.getElementById('expense-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const existingId = document.getElementById('exp-id').value;
+            const id = existingId || 'exp_' + Date.now();
+            const expItem = {
+                id,
+                title: document.getElementById('exp-title').value.trim(),
+                category: document.getElementById('exp-category').value,
+                cost: parseFloat(document.getElementById('exp-cost').value) || 0,
+                status: document.getElementById('exp-status').value
+            };
+
+            if (isCloudMode && currentUser) {
+                await setDoc(getDocRef('spese_bucarest', id), expItem);
+            } else {
+                const idx = state.expenses.findIndex(x => x.id === id);
+                if (idx >= 0) state.expenses[idx] = expItem;
+                else state.expenses.push(expItem);
+                renderExpenses();
+                renderBudgetTotals();
+            }
+
+            closeModal('expense-modal');
+            showToast("Spesa salvata!");
+        });
+
+        window.deleteExpense = async (id) => {
+            if (isCloudMode && currentUser) {
+                await deleteDoc(getDocRef('spese_bucarest', id));
+            } else {
+                state.expenses = state.expenses.filter(x => x.id !== id);
+                renderExpenses();
+                renderBudgetTotals();
+            }
+            showToast("Voce di spesa rimossa");
+        };
+
+        // =========================================================================
+        // 5. RENDERING INTERFACCIA
+        // =========================================================================
+        function renderAll() {
+            renderItinerary();
+            renderInfo();
+            renderExpenses();
+            renderBudgetTotals();
+        }
+
+        function getCategoryBadge(cat) {
+            const map = {
+                visita: { label: 'Visita', bg: 'bg-indigo-50 text-indigo-700 border-indigo-200', icon: '🏛️' },
+                cibo: { label: 'Cibo', bg: 'bg-amber-50 text-amber-700 border-amber-200', icon: '🍽️' },
+                trasporto: { label: 'Trasporto', bg: 'bg-sky-50 text-sky-700 border-sky-200', icon: '✈️' },
+                relax: { label: 'Terme & Relax', bg: 'bg-teal-50 text-teal-700 border-teal-200', icon: '🧖‍♂️' },
+                nightlife: { label: 'Sera', bg: 'bg-purple-50 text-purple-700 border-purple-200', icon: '🍸' }
+            };
+            return map[cat] || map.visita;
+        }
+
+        function renderItinerary() {
+            const container = document.getElementById('itinerary-container');
+            const daysOrder = ['4 Gennaio', '5 Gennaio', '6 Gennaio', '7 Gennaio', '8 Gennaio'];
+            const daySubtitles = {
+                '4 Gennaio': 'Domenica • Arrivo e Centro Storico',
+                '5 Gennaio': 'Lunedì • Parlamento e Calea Victoriei',
+                '6 Gennaio': 'Martedì • Relax alle Terme di Bucarest',
+                '7 Gennaio': 'Mercoledì • Parchi, Musei e Quartiere Nord',
+                '8 Gennaio': 'Giovedì • Ultimi acquisti e Rientro'
+            };
+
+            const daysToRender = state.selectedDay === 'all' ? daysOrder : [state.selectedDay];
+            let html = '';
+
+            daysToRender.forEach(day => {
+                const activities = state.itinerary
+                    .filter(a => a.day === day)
+                    .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+                const dayTotal = activities.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
+
+                html += `
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="bg-slate-100/80 px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">${day}</h3>
+                            <p class="text-xs text-slate-500">${daySubtitles[day] || ''}</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-semibold bg-white border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">
+                                Stima giorno: € ${dayTotal.toFixed(0)}
+                            </span>
+                            <button onclick="openActivityModal(null, '${day}')" class="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i> Aggiungi
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="divide-y divide-slate-100">
+                        ${activities.length === 0 ? `
+                            <div class="p-6 text-center text-sm text-slate-400">
+                                Nessuna tappa inserita per questo giorno.
+                            </div>
+                        ` : activities.map(act => {
+                            const badge = getCategoryBadge(act.category);
+                            const mapsUrl = act.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.location)}` : null;
+                            return `
+                            <div class="p-4 sm:px-5 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="flex items-start gap-3.5">
+                                    <!-- Orario -->
+                                    <div class="bg-blue-50 text-blue-800 font-bold text-xs px-2.5 py-1.5 rounded-lg border border-blue-100 shrink-0 mt-0.5">
+                                        ${escapeHtml(act.time)}
+                                    </div>
+
+                                    <!-- Dettagli -->
+                                    <div class="space-y-1">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <h4 class="font-semibold text-slate-800 text-sm sm:text-base">${escapeHtml(act.title)}</h4>
+                                            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border ${badge.bg}">
+                                                ${badge.icon} ${badge.label}
+                                            </span>
+                                            ${act.booked ? `
+                                                <button onclick="toggleBooked('${act.id}')" class="text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-emerald-100 transition">
+                                                    ✓ Prenotato
+                                                </button>
+                                            ` : `
+                                                <button onclick="toggleBooked('${act.id}')" class="text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200 px-2 py-0.5 rounded-full hover:bg-slate-200 transition">
+                                                    Da prenotare
+                                                </button>
+                                            `}
+                                        </div>
+
+                                        ${act.notes ? `<p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(act.notes)}</p>` : ''}
+
+                                        <div class="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-slate-500">
+                                            ${act.location ? `
+                                                <a href="${mapsUrl}" target="_blank" rel="noopener" class="text-blue-600 hover:underline flex items-center gap-1">
+                                                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${escapeHtml(act.location)}
+                                                </a>
+                                            ` : ''}
+                                            ${Number(act.cost) > 0 ? `
+                                                <span class="font-semibold text-slate-700">€ ${Number(act.cost).toFixed(2)}</span>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Azioni Edit / Delete -->
+                                <div class="flex items-center gap-1 self-end sm:self-center shrink-0">
+                                    <button onclick="openActivityModal('${act.id}')" title="Modifica" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="deleteActivity('${act.id}')" title="Elimina" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function renderInfo() {
+            const container = document.getElementById('info-container');
+            const icons = {
+                plane: '✈️',
+                hotel: '🏨',
+                bus: '🚌',
+                coins: '💱',
+                alert: '📌'
+            };
+
+            container.innerHTML = state.info.map(item => `
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">${icons[item.type] || '📌'}</span>
+                                <h3 class="font-bold text-slate-800 text-base">${escapeHtml(item.title)}</h3>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button onclick="openInfoModal('${item.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deleteInfo('${item.id}')" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-600 whitespace-pre-line leading-relaxed">${escapeHtml(item.content)}</p>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderExpenses() {
+            const container = document.getElementById('expenses-container');
+            if (state.expenses.length === 0) {
+                container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">Nessuna spesa extra registrata.</div>`;
+                return;
+            }
+
+            container.innerHTML = state.expenses.map(exp => `
+                <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-slate-800 text-sm">${escapeHtml(exp.title)}</span>
+                            <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">${escapeHtml(exp.category)}</span>
+                        </div>
+                        <span class="text-xs font-medium ${exp.status === 'Pagato' ? 'text-emerald-600' : 'text-amber-600'}">
+                            ${exp.status === 'Pagato' ? '✅ Già Pagato' : '⏳ Da pagare'}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="font-bold text-slate-800">€ ${Number(exp.cost).toFixed(2)}</span>
+                        <div class="flex items-center gap-1">
+                            <button onclick="openExpenseModal('${exp.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderBudgetTotals() {
+            const itTotal = state.itinerary.reduce((s, a) => s + (Number(a.cost) || 0), 0);
+            const extraTotal = state.expenses.reduce((s, e) => s + (Number(e.cost) || 0), 0);
+            const grandTotal = itTotal + extraTotal;
+
+            document.getElementById('total-itinerary-cost').textContent = `€ ${itTotal.toFixed(2)}`;
+            document.getElementById('total-extra-cost').textContent = `€ ${extraTotal.toFixed(2)}`;
+            document.getElementById('grand-total-cost').textContent = `€ ${grandTotal.toFixed(2)}`;
+        }
+
+        // =========================================================================
+        // 6. GESTIONE NAVIGAZIONE, FILTRI E MODALI
+        // =========================================================================
+        window.switchTab = (tabName) => {
+            state.currentTab = tabName;
+            ['itinerario', 'info', 'spese'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    btn.className = 'pb-3 text-white font-semibold border-b-2 border-amber-400 flex items-center gap-2 transition';
+                } else {
+                    btn.className = 'pb-3 text-blue-200 hover:text-white flex items-center gap-2 transition';
+                }
+            });
+        };
+
+        window.filterDay = (day) => {
+            state.selectedDay = day;
+            document.querySelectorAll('.day-pill').forEach(btn => {
+                if (btn.dataset.day === day) {
+                    btn.className = 'day-pill bg-blue-600 text-white px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-sm transition whitespace-nowrap';
+                } else {
+                    btn.className = 'day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap';
+                }
+            });
+            renderItinerary();
+        };
+
+        window.openActivityModal = (id = null, defaultDay = null) => {
+            const modal = document.getElementById('activity-modal');
+            const form = document.getElementById('activity-form');
+            form.reset();
+            document.getElementById('act-id').value = id || '';
+            document.getElementById('activity-modal-title').textContent = id ? 'Modifica Tappa' : 'Nuova Tappa';
+
+            if (id) {
+                const act = state.itinerary.find(a => a.id === id);
+                if (act) {
+                    document.getElementById('act-day').value = act.day;
+                    document.getElementById('act-time').value = act.time;
+                    document.getElementById('act-title').value = act.title;
+                    document.getElementById('act-category').value = act.category;
+                    document.getElementById('act-cost').value = act.cost || '';
+                    document.getElementById('act-location').value = act.location || '';
+                    document.getElementById('act-notes').value = act.notes || '';
+                    document.getElementById('act-booked').checked = !!act.booked;
+                }
+            } else if (defaultDay) {
+                document.getElementById('act-day').value = defaultDay;
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.openInfoModal = (id = null) => {
+            const modal = document.getElementById('info-modal');
+            const form = document.getElementById('info-form');
+            form.reset();
+            document.getElementById('info-id').value = id || '';
+            document.getElementById('info-modal-title').textContent = id ? 'Modifica Informazione' : 'Nuova Informazione';
+
+            if (id) {
+                const info = state.info.find(i => i.id === id);
+                if (info) {
+                    document.getElementById('info-title').value = info.title;
+                    document.getElementById('info-type').value = info.type || 'plane';
+                    document.getElementById('info-content').value = info.content;
+                }
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.openExpenseModal = (id = null) => {
+            const modal = document.getElementById('expense-modal');
+            const form = document.getElementById('expense-form');
+            form.reset();
+            document.getElementById('exp-id').value = id || '';
+            document.getElementById('expense-modal-title').textContent = id ? 'Modifica Voce di Spesa' : 'Nuova Voce di Spesa';
+
+            if (id) {
+                const exp = state.expenses.find(e => e.id === id);
+                if (exp) {
+                    document.getElementById('exp-title').value = exp.title;
+                    document.getElementById('exp-category').value = exp.category;
+                    document.getElementById('exp-cost').value = exp.cost;
+                    document.getElementById('exp-status').value = exp.status;
+                }
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.openConfigModal = () => {
+            const modal = document.getElementById('config-modal');
+            document.getElementById('firebase-config-input').value = JSON.stringify(MANUAL_FIREBASE_CONFIG, null, 2);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeModal = (modalId) => {
+            const modal = document.getElementById(modalId);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.saveFirebaseConfig = () => {
+            try {
+                const raw = document.getElementById('firebase-config-input').value.trim();
+                const parsed = JSON.parse(raw);
+                sessionStorage.setItem('custom_firebase_config', JSON.stringify(parsed));
+                location.reload();
+            } catch (e) {
+                showToast("Formato JSON non valido!");
+            }
+        };
+
+        window.resetToDefaultData = async () => {
+            if (isCloudMode && currentUser) {
+                for (const item of INITIAL_ITINERARY) await setDoc(getDocRef('itinerario_bucarest', item.id), item);
+                for (const info of INITIAL_INFO) await setDoc(getDocRef('info_bucarest', info.id), info);
+                for (const exp of INITIAL_EXPENSES) await setDoc(getDocRef('spese_bucarest', exp.id), exp);
+            } else {
+                state.itinerary = [...INITIAL_ITINERARY];
+                state.info = [...INITIAL_INFO];
+                state.expenses = [...INITIAL_EXPENSES];
+                renderAll();
+            }
+            closeModal('config-modal');
+            showToast("Dati iniziali ripristinati!");
+        };
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Avvio applicazione al caricamento della pagina
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
