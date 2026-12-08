@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
     <style>
         body { font-family: 'Inter', sans-serif; }
         .tab-active {
@@ -20,6 +22,16 @@
         /* Nascondi scrollbar orizzontale sui filtri giorni su mobile */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .leaflet-container { font-family: 'Inter', sans-serif; }
+        .mk { position: relative; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+              font-weight: 700; font-size: 13px; color: #fff; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35);
+              transition: transform .15s, opacity .15s, box-shadow .15s; }
+        .mk-main { background: #2563eb; }
+        .mk-alt { background: #f97316; }
+        .mk-active { transform: scale(1.35); box-shadow: 0 0 0 4px rgba(251,191,36,.9), 0 3px 10px rgba(0,0,0,.4); }
+        .mk-dim { opacity: .35; }
+        .mk-count { position: absolute; top: -9px; right: -10px; background: #0f172a; color: #fff; font-size: 9px; line-height: 1;
+                    border-radius: 9999px; padding: 2px 4px; border: 1px solid #fff; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -54,7 +66,7 @@
             </div>
 
             <!-- Barra di Navigazione Tab -->
-            <nav class="flex gap-6 mt-4 -mb-4 border-b border-blue-800/60 text-sm">
+            <nav class="flex gap-4 sm:gap-6 mt-4 -mb-4 border-b border-blue-800/60 text-sm overflow-x-auto no-scrollbar whitespace-nowrap">
                 <button id="tab-itinerario" onclick="switchTab('itinerario')" class="pb-3 text-white font-semibold border-b-2 border-amber-400 flex items-center gap-2 transition">
                     <i data-lucide="calendar-days" class="w-4 h-4"></i> Itinerario
                 </button>
@@ -63,6 +75,9 @@
                 </button>
                 <button id="tab-spese" onclick="switchTab('spese')" class="pb-3 text-blue-200 hover:text-white flex items-center gap-2 transition">
                     <i data-lucide="wallet" class="w-4 h-4"></i> Budget & Spese
+                </button>
+                <button id="tab-mappa" onclick="switchTab('mappa')" class="pb-3 text-blue-200 hover:text-white flex items-center gap-2 transition">
+                    <i data-lucide="map" class="w-4 h-4"></i> Mappa
                 </button>
             </nav>
         </div>
@@ -139,6 +154,52 @@
                     <!-- Popolato dinamicamente via JS -->
                 </div>
             </div>
+        </section>
+
+
+        <!-- ============ VISTA: MAPPA GIORNO PER GIORNO ============ -->
+        <section id="view-mappa" class="hidden space-y-4">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+                <div id="map-day-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+                <button onclick="mapFit()" class="text-xs font-semibold text-blue-600 hover:text-blue-800">Adatta mappa</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                <span class="flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded-full bg-blue-600 border-2 border-white shadow"></span>Programma</span>
+                <span class="flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded-full bg-orange-500 border-2 border-white shadow"></span>Alternative</span>
+                <span class="flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded-full bg-slate-300 ring-2 ring-amber-300"></span>Attiva all'ora scelta</span>
+                <span class="flex items-center gap-1.5"><span class="inline-block w-5 h-1 rounded bg-blue-600/50"></span>Percorso</span>
+            </div>
+
+            <div id="map-unavailable" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-xl p-4">
+                La mappa non è disponibile (serve una connessione internet per caricarla). Riprova più tardi.
+            </div>
+
+            <div id="map-canvas" class="isolate w-full h-[55vh] min-h-[320px] rounded-2xl border border-slate-200 overflow-hidden"></div>
+            <p id="map-geo-status" class="text-xs text-slate-500 empty:hidden"></p>
+
+            <!-- Barra temporale -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-xs font-medium text-slate-500">Ora</span>
+                        <span id="map-time-label" class="text-2xl font-bold text-slate-800 tabular-nums">--:--</span>
+                        <button onclick="mapNow()" class="text-xs font-semibold text-blue-600 hover:underline">Adesso</button>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                        <input type="checkbox" id="map-filter-on" checked onchange="mapToggleFilter(this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-600">
+                        Evidenzia le tappe attive
+                    </label>
+                </div>
+                <div>
+                    <div id="map-gantt" class="relative h-7 mx-2"></div>
+                    <input type="range" id="map-slider" min="480" max="1320" step="15" value="480" oninput="mapSetTime(this.value)" class="w-full accent-blue-600">
+                    <div id="map-ticks" class="relative h-4 mx-2 text-[10px] text-slate-400"></div>
+                </div>
+                <div id="map-active" class="space-y-1.5"></div>
+            </div>
+
+            <div id="map-unplaced" class="empty:hidden"></div>
         </section>
 
     </main>
@@ -469,6 +530,7 @@
                 kids: `Il Carusel, con le scale a spirale e i libri per ragazzi, piace molto ai bambini.`
             }),
             act('p09', '5 Gennaio', '15:30', `Merenda: Gran Caffè Van Gogh (Str. Smârdan 9) oppure Luca (covrigi e pasticcini)`, 'cibo', `Gran Caffè Van Gogh, Strada Smârdan 9, București`, {
+                until: '16:30',
                 transport: `Van Gogh: a piedi dal Centro Storico. Luca di Regina Elisabeta: ~15 min a piedi o taxi 5 min.`,
                 notes: `Luca: Bd. Regina Elisabeta 16 e altri punti vendita. Dolci e cioccolata calda; da Luca covrigi (ciambelle di pane) caldi e strudel a prezzi bassi.`,
                 kids: `Covrigi e dolci.`,
@@ -994,6 +1056,364 @@
             ).join('');
         }
 
+        // =========================================================================
+        // MAPPA GIORNO PER GIORNO + BARRA TEMPORALE
+        // =========================================================================
+        // Posizioni note (approssimative) dei luoghi principali. Gli altri vengono cercati con
+        // OpenStreetMap (Nominatim) la prima volta e ricordati su questo dispositivo.
+        const SEED_COORDS = {
+            "Henri Coandă International Airport, Otopeni": [44.5711, 26.0858],
+            "Palatul Parlamentului, Strada Izvor 2-4, București": [44.4275, 26.0875],
+            "Cărturești Carusel, Strada Lipscani 55, București": [44.4318, 26.0995],
+            "Caru' cu Bere, Strada Stavropoleos 5, București": [44.4313, 26.0990],
+            "Castelul Peleș, Sinaia, Romania": [45.3599, 25.5426],
+            "Castelul Bran, Bran, Romania": [45.5151, 25.3672],
+            "Arcul de Triumf, Piața Arcul de Triumf, București": [44.4672, 26.0780],
+            "Muzeul Național al Satului Dimitrie Gusti, Șoseaua Pavel D. Kiseleff 28-30, București": [44.4735, 26.0770],
+            "Muzeul Național de Istorie Naturală Grigore Antipa, Șoseaua Kiseleff 1, București": [44.4545, 26.0872],
+            "Parcul Cișmigiu, București": [44.4375, 26.0908]
+        };
+
+        const mapState = { map: null, layer: null, day: null, minutes: 0, filterOn: true, minT: 480, maxT: 1320, stops: [], markers: [], userMoved: false };
+        const geoCache = (() => {
+            try { return JSON.parse(localStorage.getItem('geo_cache_v1') || '{}'); } catch (e) { return {}; }
+        })();
+        const geoMiss = {};
+        const geoQueued = {};
+        let geoQueue = [];
+        let geoRunning = false;
+
+        const fmtMin = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        function saveGeoCache() {
+            try { localStorage.setItem('geo_cache_v1', JSON.stringify(geoCache)); } catch (e) {}
+        }
+
+        function coordsFor(act) {
+            if (typeof act.lat === 'number' && typeof act.lng === 'number') return [act.lat, act.lng];
+            const loc = (act.location || '').trim();
+            if (!loc || safeUrl(loc)) return null;
+            return SEED_COORDS[loc] || geoCache[loc] || null;
+        }
+
+        // ---- Geocodifica (OpenStreetMap Nominatim, 1 richiesta al secondo) ----------------------
+        function geoCandidates(loc) {
+            const parts = loc.split(',').map(p => p.trim()).filter(Boolean);
+            const noRange = s => s.replace(/(\d+)-\d+/g, '$1');
+            const out = [loc, noRange(loc)];
+            if (parts.length > 2) {
+                const addr = parts.slice(1).join(', ');
+                out.push(addr, noRange(addr));
+            }
+            if (parts.length > 1) out.push(parts[0] + ', București');
+            return [...new Set(out)];
+        }
+
+        async function geocodeQuery(q, anywhere) {
+            const p = new URLSearchParams({ format: 'jsonv2', limit: '1', countrycodes: 'ro', 'accept-language': 'it', q });
+            if (!anywhere) { p.set('viewbox', '25.90,44.62,26.35,44.30'); p.set('bounded', '1'); }
+            const res = await fetch('https://nominatim.openstreetmap.org/search?' + p.toString());
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            return data && data[0] ? [parseFloat(data[0].lat), parseFloat(data[0].lon)] : null;
+        }
+
+        async function runGeoQueue() {
+            if (geoRunning) return;
+            geoRunning = true;
+            while (geoQueue.length) {
+                const job = geoQueue.shift();
+                if (geoCache[job.loc] || SEED_COORDS[job.loc]) continue;
+                let found = null;
+                for (const q of geoCandidates(job.loc)) {
+                    try { found = await geocodeQuery(q, job.anywhere); } catch (e) { found = null; }
+                    await sleep(1100);
+                    if (found) break;
+                }
+                if (found) { geoCache[job.loc] = found; saveGeoCache(); } else { geoMiss[job.loc] = true; }
+                updateGeoStatus();
+                if (state.currentTab === 'mappa') refreshMap(false);
+            }
+            geoRunning = false;
+            updateGeoStatus();
+        }
+
+        function queueGeocoding(acts) {
+            acts.forEach(a => {
+                const loc = (a.location || '').trim();
+                if (!loc || safeUrl(loc) || coordsFor(a) || geoMiss[loc] || geoQueued[loc]) return;
+                geoQueued[loc] = true;
+                geoQueue.push({ loc, anywhere: a.day === '6 Gennaio' });
+            });
+            updateGeoStatus();
+            runGeoQueue();
+        }
+
+        function updateGeoStatus() {
+            const el = document.getElementById('map-geo-status');
+            if (!el) return;
+            const left = geoQueue.length + (geoRunning ? 1 : 0);
+            el.textContent = left > 0 ? `📍 Sto localizzando i luoghi sulla mappa… (${left} rimasti: la prima volta ci vuole un po’)` : '';
+        }
+
+        // ---- Modello delle tappe del giorno ------------------------------------------------------
+        function mapDayStops(day) {
+            const acts = activitiesOf(day);
+            const mains = acts.filter(a => !a.alt);
+            return acts.map(a => {
+                const start = timeToMin(a.time);
+                let end = a.until ? timeToMin(a.until) : 0;
+                if (!end || end <= start) {
+                    const nextMain = mains.find(m => timeToMin(m.time) > start);
+                    end = nextMain ? timeToMin(nextMain.time) : start + 60;
+                }
+                return { act: a, start, end, coords: coordsFor(a), tag: '' };
+            });
+        }
+
+        function buildStopModel(day) {
+            const stops = mapDayStops(day);
+            let n = 0, k = 0;
+            stops.forEach(s => {
+                if (!s.coords) return;
+                s.tag = s.act.alt ? String.fromCharCode(65 + (k++ % 26)) : String(++n);
+            });
+            return stops;
+        }
+
+        // ---- Marker, percorso, evidenziazione ---------------------------------------------------
+        function popupHtml(g) {
+            return '<div style="min-width:180px">' + g.items.map(s => {
+                const a = s.act;
+                const loc = (a.location || '').trim();
+                return `<div style="margin-bottom:6px">
+                    <div style="font-size:11px;font-weight:700;color:${a.alt ? '#c2410c' : '#1d4ed8'}">${fmtMin(s.start)}–${fmtMin(s.end)}${a.alt ? ' · alternativa' : ''}</div>
+                    <div style="font-weight:600;font-size:13px">${escapeHtml(a.title)}</div>
+                    ${loc ? `<a href="${escapeHtml(mapsPlaceUrl(loc))}" target="_blank" rel="noopener" style="font-size:12px;color:#2563eb">Apri su Maps</a>` : ''}
+                </div>`;
+            }).join('') + '</div>';
+        }
+
+        function buildMapMarkers(fit) {
+            const st = mapState;
+            st.layer.clearLayers();
+            st.markers = [];
+
+            const groups = [];
+            const index = {};
+            st.stops.filter(s => s.coords).forEach(s => {
+                const key = s.coords[0].toFixed(4) + ',' + s.coords[1].toFixed(4);
+                let g = index[key];
+                if (!g) { g = { coords: s.coords, items: [], hasMain: false }; index[key] = g; groups.push(g); }
+                g.items.push(s);
+                if (!s.act.alt) g.hasMain = true;
+            });
+
+            // Percorso: solo le tappe del programma, in ordine di orario
+            const route = [];
+            st.stops.filter(s => s.coords && !s.act.alt).forEach(s => {
+                const last = route[route.length - 1];
+                if (!last || last[0] !== s.coords[0] || last[1] !== s.coords[1]) route.push(s.coords);
+            });
+            if (route.length > 1) L.polyline(route, { color: '#2563eb', weight: 4, opacity: 0.5 }).addTo(st.layer);
+
+            groups.forEach(g => {
+                const mains = g.items.filter(s => !s.act.alt);
+                const label = (g.hasMain ? mains[0] : g.items[0]).tag;
+                const extra = g.items.length > 1 ? `<span class="mk-count">+${g.items.length - 1}</span>` : '';
+                const icon = L.divIcon({
+                    className: '',
+                    html: `<div class="mk ${g.hasMain ? 'mk-main' : 'mk-alt'}">${label}${extra}</div>`,
+                    iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -16]
+                });
+                const m = L.marker(g.coords, { icon }).addTo(st.layer);
+                m.bindPopup(popupHtml(g));
+                st.markers.push({ marker: m, group: g });
+            });
+
+            // Tappe senza posizione
+            const un = st.stops.filter(s => !s.coords);
+            const unEl = document.getElementById('map-unplaced');
+            if (unEl) {
+                unEl.innerHTML = un.length ? `
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 space-y-1">
+                        <p class="font-semibold text-slate-700">Senza posizione sulla mappa</p>
+                        ${un.map(s => {
+                            const loc = (s.act.location || '').trim();
+                            const why = !loc ? 'nessun indirizzo' : (geoMiss[loc] ? 'posizione non trovata' : 'in ricerca…');
+                            return `<p>${fmtMin(s.start)} · ${escapeHtml(s.act.title)} <span class="text-slate-400">(${why})</span></p>`;
+                        }).join('')}
+                    </div>` : '';
+            }
+
+            if (fit || !st.userMoved) mapFit();
+            applyTimeHighlight();
+        }
+
+        function applyTimeHighlight() {
+            const st = mapState;
+            const T = st.minutes;
+            const on = st.filterOn;
+            const isActive = s => s.start <= T && T < s.end;
+
+            st.markers.forEach(({ marker, group }) => {
+                const el = marker.getElement();
+                const mk = el && el.querySelector('.mk');
+                if (!mk) return;
+                const active = group.items.some(isActive);
+                mk.classList.toggle('mk-active', on && active);
+                mk.classList.toggle('mk-dim', on && !active);
+                marker.setZIndexOffset(on && active ? 1000 : 0);
+            });
+
+            const box = document.getElementById('map-active');
+            if (!box) return;
+            if (!on) {
+                box.innerHTML = '<p class="text-xs text-slate-400">Evidenziazione disattivata: sulla mappa vedi tutte le tappe del giorno.</p>';
+                return;
+            }
+            const active = st.stops.filter(isActive);
+            box.innerHTML = active.length ? active.map(s => {
+                const a = s.act;
+                return `
+                    <div class="flex items-start gap-2 text-sm rounded-xl px-3 py-2 ${a.alt ? 'bg-orange-50 border border-orange-200' : 'bg-blue-50 border border-blue-100'}">
+                        <span class="text-[11px] font-bold ${a.alt ? 'text-orange-700' : 'text-blue-700'} shrink-0 mt-0.5">${fmtMin(s.start)}–${fmtMin(s.end)}</span>
+                        <span class="min-w-0">
+                            <span class="font-semibold text-slate-800">${escapeHtml(a.title)}</span>
+                            ${a.alt ? '<span class="text-[11px] font-bold bg-orange-200 text-orange-800 px-1.5 py-0.5 rounded-full ml-1">Alternativa</span>' : ''}
+                            ${s.coords ? '' : '<span class="text-xs text-slate-400"> (senza posizione)</span>'}
+                        </span>
+                    </div>`;
+            }).join('') : '<p class="text-xs text-slate-400">Nessuna tappa in programma a quest’ora.</p>';
+        }
+
+        // ---- Barra temporale -------------------------------------------------------------------
+        function renderTimebar(newMinutes) {
+            const st = mapState;
+            const stops = st.stops;
+            if (stops.length) {
+                st.minT = Math.floor(Math.min(...stops.map(s => s.start)) / 60) * 60;
+                st.maxT = Math.ceil(Math.max(...stops.map(s => s.end)) / 60) * 60;
+            } else {
+                st.minT = 8 * 60; st.maxT = 22 * 60;
+            }
+            if (st.maxT - st.minT < 120) st.maxT = st.minT + 120;
+            const span = st.maxT - st.minT;
+            const pct = m => ((m - st.minT) / span) * 100;
+
+            const slider = document.getElementById('map-slider');
+            slider.min = st.minT; slider.max = st.maxT; slider.step = 15;
+
+            document.getElementById('map-gantt').innerHTML =
+                stops.map(s => `<button type="button" onclick="mapSetTime(${s.start})"
+                        title="${escapeHtml(s.act.title)} (${fmtMin(s.start)}–${fmtMin(s.end)})"
+                        class="absolute h-2.5 rounded-full hover:opacity-70 transition ${s.act.alt ? 'bg-orange-400' : 'bg-blue-500'}"
+                        style="left:${pct(s.start)}%;width:${Math.max(pct(s.end) - pct(s.start), 1.2)}%;top:${s.act.alt ? 16 : 0}px"></button>`).join('')
+                + '<div id="map-playhead" class="absolute top-[-2px] bottom-[-2px] w-0.5 bg-amber-500 rounded pointer-events-none"></div>';
+
+            const step = span > 12 * 60 ? 120 : 60;
+            let ticks = '';
+            for (let t = st.minT; t <= st.maxT; t += step) {
+                ticks += `<span class="absolute -translate-x-1/2" style="left:${pct(t)}%">${fmtMin(t)}</span>`;
+            }
+            document.getElementById('map-ticks').innerHTML = ticks;
+
+            mapSetTime(newMinutes !== undefined ? newMinutes : st.minutes);
+        }
+
+        window.mapSetTime = (v) => {
+            const st = mapState;
+            st.minutes = Math.max(st.minT, Math.min(st.maxT, parseInt(v, 10) || st.minT));
+            document.getElementById('map-slider').value = st.minutes;
+            document.getElementById('map-time-label').textContent = fmtMin(st.minutes);
+            const ph = document.getElementById('map-playhead');
+            if (ph) ph.style.left = (((st.minutes - st.minT) / (st.maxT - st.minT)) * 100) + '%';
+            applyTimeHighlight();
+        };
+
+        window.mapNow = () => {
+            const n = bucharestNow();
+            mapSetTime(n.h * 60 + n.min);
+        };
+
+        window.mapToggleFilter = (on) => {
+            mapState.filterOn = !!on;
+            applyTimeHighlight();
+        };
+
+        window.mapFit = () => {
+            const st = mapState;
+            if (!st.map) return;
+            const pts = st.markers.map(m => m.group.coords);
+            if (pts.length > 1) st.map.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 16 });
+            else if (pts.length === 1) st.map.setView(pts[0], 15);
+            else st.map.setView([BUCHAREST.lat, BUCHAREST.lon], 12);
+        };
+
+        // ---- Giorni, apertura tab, aggiornamento ---------------------------------------------------
+        function renderMapDayPills() {
+            const el = document.getElementById('map-day-pills');
+            if (!el) return;
+            const on = 'day-pill bg-blue-600 text-white px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-sm transition whitespace-nowrap';
+            const off = 'day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap';
+            el.innerHTML = DAY_NUMS.map(n =>
+                `<button onclick="mapSetDay('${dayKey(n)}')" class="${mapState.day === dayKey(n) ? on : off}">${n} Gen (${weekdayOf(n).slice(0, 3)})</button>`
+            ).join('');
+        }
+
+        function setupMapDay(day) {
+            const st = mapState;
+            st.day = day;
+            st.userMoved = false;
+            st.stops = buildStopModel(day);
+            renderMapDayPills();
+            const tr = tripStatus();
+            const firstMain = st.stops.find(s => !s.act.alt);
+            const dflt = (tr.phase === 'during' && tr.key === day)
+                ? tr.now.h * 60 + tr.now.min
+                : (firstMain ? firstMain.start : 8 * 60);
+            renderTimebar(dflt);
+            buildMapMarkers(true);
+            queueGeocoding(st.stops.map(s => s.act));
+            queueGeocoding(state.itinerary);
+        }
+
+        window.mapSetDay = (day) => setupMapDay(day);
+
+        function refreshMap(fit) {
+            const st = mapState;
+            if (!st.map) return;
+            st.stops = buildStopModel(st.day);
+            renderTimebar();
+            buildMapMarkers(!!fit);
+            queueGeocoding(st.stops.map(s => s.act));
+        }
+
+        window.openMapTab = () => {
+            const st = mapState;
+            const msg = document.getElementById('map-unavailable');
+            if (typeof L === 'undefined') {
+                msg.classList.remove('hidden');
+                return;
+            }
+            msg.classList.add('hidden');
+            if (!st.map) {
+                st.map = L.map('map-canvas').setView([BUCHAREST.lat, BUCHAREST.lon], 12);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                }).addTo(st.map);
+                st.layer = L.layerGroup().addTo(st.map);
+                ['mousedown', 'touchstart', 'wheel'].forEach(ev =>
+                    st.map.getContainer().addEventListener(ev, () => { st.userMoved = true; }, { passive: true }));
+                const tr = tripStatus();
+                st.day = tr.phase === 'during' ? tr.key : DAYS_ORDER[0];
+            }
+            st.map.invalidateSize();
+            setupMapDay(st.day);
+            setTimeout(() => { st.map.invalidateSize(); if (!st.userMoved) mapFit(); }, 150);
+        };
+
         function initUiExtras() {
             const st = tripStatus();
             if (st.phase === 'during') state.selectedDay = st.key; // durante il viaggio apre il giorno di oggi
@@ -1452,6 +1872,7 @@
             lucide.createIcons();
             renderTodayCard();
             lastNextId = nextAct ? nextAct.id : null;
+            if (state.currentTab === 'mappa' && mapState.map) refreshMap(false);
         }
 
         function renderInfo() {
@@ -1539,7 +1960,7 @@
         // =========================================================================
         window.switchTab = (tabName) => {
             state.currentTab = tabName;
-            ['itinerario', 'info', 'spese'].forEach(t => {
+            ['itinerario', 'info', 'spese', 'mappa'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
                 const btn = document.getElementById(`tab-${t}`);
                 if (t === tabName) {
@@ -1548,6 +1969,7 @@
                     btn.className = 'pb-3 text-blue-200 hover:text-white flex items-center gap-2 transition';
                 }
             });
+            if (tabName === 'mappa') openMapTab();
         };
 
         window.filterDay = (day) => {
