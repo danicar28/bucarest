@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Viaggio Bucarest • 4-8 Gennaio</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -23,6 +23,10 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .leaflet-container { font-family: 'Inter', sans-serif; }
+        body.map-mode { height: 100vh; height: 100dvh; overflow: hidden; }
+        body.map-mode main { min-height: 0; padding-top: .5rem; padding-bottom: 4.5rem; display: flex; flex-direction: column; }
+        body.map-mode #view-mappa { flex: 1 1 auto; min-height: 0; }
+        #map-slider { height: 24px; }
         .mk { position: relative; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
               font-weight: 700; font-size: 13px; color: #fff; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35);
               transition: transform .15s, opacity .15s, box-shadow .15s; }
@@ -36,73 +40,53 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Header Principale -->
-    <header class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white shadow-lg sticky top-0 z-30">
-        <div class="max-w-5xl mx-auto px-4 py-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="bg-amber-400 text-blue-950 p-2.5 rounded-xl shadow-inner font-bold text-xl">
-                        🇷🇴
-                    </div>
-                    <div>
-                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Viaggio a Bucarest</h1>
-                        <p class="text-blue-200 text-xs sm:text-sm font-medium">4 – 8 Gennaio • Itinerario Condiviso</p>
-                    </div>
-                </div>
-
-                <!-- Stato Connessione Cloud & Impostazioni -->
-                <div class="flex items-center gap-2">
-                    <div id="sync-status" class="flex items-center gap-1.5 bg-blue-950/60 border border-blue-700/50 px-3 py-1.5 rounded-full text-xs">
-                        <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                        <span id="sync-text" class="text-blue-100">Connessione...</span>
-                    </div>
-                    <button onclick="openConverterModal()" title="Convertitore RON / Euro" class="px-2.5 py-2 bg-blue-800/70 hover:bg-blue-700 rounded-xl transition text-blue-100 text-xs font-semibold flex items-center gap-1.5">
-                        <i data-lucide="arrow-left-right" class="w-4 h-4"></i> RON/€
-                    </button>
-                    <button onclick="openConfigModal()" title="Impostazioni Firebase & Ripristino" class="p-2 bg-blue-800/70 hover:bg-blue-700 rounded-xl transition text-blue-100">
-                        <i data-lucide="settings" class="w-4 h-4"></i>
-                    </button>
+    <!-- Header compatto -->
+    <header class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white shadow">
+        <div class="max-w-5xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="bg-amber-400 text-blue-950 w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0">🇷🇴</span>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-base font-bold leading-tight truncate">Viaggio a Bucarest</h1>
+                    <p class="text-blue-200 text-[11px] leading-tight">4 – 8 Gennaio</p>
                 </div>
             </div>
-
-            <!-- Barra di Navigazione Tab -->
-            <nav class="flex gap-4 sm:gap-6 mt-4 -mb-4 border-b border-blue-800/60 text-sm overflow-x-auto no-scrollbar whitespace-nowrap">
-                <button id="tab-itinerario" onclick="switchTab('itinerario')" class="pb-3 text-white font-semibold border-b-2 border-amber-400 flex items-center gap-2 transition">
-                    <i data-lucide="calendar-days" class="w-4 h-4"></i> Itinerario
+            <div class="flex items-center gap-1.5 shrink-0">
+                <div id="sync-status" class="flex items-center gap-1.5 bg-blue-950/60 border border-blue-700/50 px-2 py-1.5 rounded-full text-[11px]">
+                    <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="sync-text" class="text-blue-100 hidden sm:inline">Connessione...</span>
+                </div>
+                <button onclick="openConverterModal()" title="Convertitore RON / Euro" class="px-2 py-1.5 bg-blue-800/70 hover:bg-blue-700 rounded-lg transition text-blue-100 text-[11px] font-semibold flex items-center gap-1">
+                    <i data-lucide="arrow-left-right" class="w-4 h-4"></i> RON/€
                 </button>
-                <button id="tab-info" onclick="switchTab('info')" class="pb-3 text-blue-200 hover:text-white flex items-center gap-2 transition">
-                    <i data-lucide="info" class="w-4 h-4"></i> Info & Voli
+                <button onclick="openConfigModal()" title="Impostazioni Firebase & Ripristino" class="p-1.5 bg-blue-800/70 hover:bg-blue-700 rounded-lg transition text-blue-100">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
                 </button>
-                <button id="tab-spese" onclick="switchTab('spese')" class="pb-3 text-blue-200 hover:text-white flex items-center gap-2 transition">
-                    <i data-lucide="wallet" class="w-4 h-4"></i> Budget & Spese
-                </button>
-                <button id="tab-mappa" onclick="switchTab('mappa')" class="pb-3 text-blue-200 hover:text-white flex items-center gap-2 transition">
-                    <i data-lucide="map" class="w-4 h-4"></i> Mappa
-                </button>
-            </nav>
+            </div>
         </div>
     </header>
 
     <!-- Contenuto Principale -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 pt-3 pb-24">
 
         <!-- SEZIONE 1: ITINERARIO -->
-        <section id="view-itinerario" class="space-y-5">
+        <section id="view-itinerario" class="space-y-3">
             <!-- Oggi / Countdown e Meteo -->
             <div id="today-card" class="empty:hidden"></div>
             <div id="weather-strip" class="empty:hidden"></div>
 
-            <!-- Filtri Giorno + Pulsante Aggiungi -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div id="day-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-
-                <button onclick="openActivityModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition shrink-0">
-                    <i data-lucide="plus" class="w-4 h-4"></i> Aggiungi Tappa
-                </button>
+            <!-- Filtri Giorno + Azioni -->
+            <div class="space-y-2">
+                <div id="day-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+                <div class="flex items-center justify-between">
+                    <button id="toggle-all-btn" onclick="toggleAllActs()" class="text-xs font-semibold text-blue-600 hover:text-blue-800">Espandi tutto</button>
+                    <button onclick="openActivityModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm flex items-center gap-1.5 transition shrink-0">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Aggiungi tappa
+                    </button>
+                </div>
             </div>
 
             <!-- Contenitore Giorni e Tappe -->
-            <div id="itinerary-container" class="space-y-6">
+            <div id="itinerary-container" class="space-y-3">
                 <!-- Popolato dinamicamente via JS -->
             </div>
         </section>
@@ -158,51 +142,66 @@
 
 
         <!-- ============ VISTA: MAPPA GIORNO PER GIORNO ============ -->
-        <section id="view-mappa" class="hidden space-y-4">
-            <div class="flex items-center justify-between gap-3 flex-wrap">
-                <div id="map-day-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-                <button onclick="mapFit()" class="text-xs font-semibold text-blue-600 hover:text-blue-800">Adatta mappa</button>
-            </div>
+        <section id="view-mappa" class="hidden flex flex-col gap-2">
+            <div id="map-day-pills" class="grid grid-cols-5 gap-1.5"></div>
+            <p id="map-geo-status" class="text-[11px] text-slate-500 empty:hidden"></p>
+            <div id="map-unplaced" class="empty:hidden"></div>
 
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-                <span class="flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded-full bg-blue-600 border-2 border-white shadow"></span>Programma</span>
-                <span class="flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded-full bg-orange-500 border-2 border-white shadow"></span>Alternative</span>
-                <span class="flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded-full bg-slate-300 ring-2 ring-amber-300"></span>Attiva all'ora scelta</span>
-                <span class="flex items-center gap-1.5"><span class="inline-block w-5 h-1 rounded bg-blue-600/50"></span>Percorso</span>
+            <div class="relative flex-1 min-h-[200px] rounded-2xl border border-slate-200 overflow-hidden">
+                <div id="map-canvas" class="isolate absolute inset-0"></div>
+                <div id="map-unavailable" class="hidden absolute inset-0 z-10 bg-amber-50 text-amber-800 text-sm p-4">
+                    La mappa non è disponibile (serve una connessione internet per caricarla). Riprova più tardi.
+                </div>
+                <div class="absolute bottom-2 left-2 z-10 bg-white/90 rounded-lg px-2 py-1 text-[10px] text-slate-600 flex items-center gap-2 shadow">
+                    <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-blue-600"></span>Programma</span>
+                    <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-orange-500"></span>Alternative</span>
+                    <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-slate-300 ring-2 ring-amber-300"></span>Attiva</span>
+                </div>
             </div>
-
-            <div id="map-unavailable" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-xl p-4">
-                La mappa non è disponibile (serve una connessione internet per caricarla). Riprova più tardi.
-            </div>
-
-            <div id="map-canvas" class="isolate w-full h-[55vh] min-h-[320px] rounded-2xl border border-slate-200 overflow-hidden"></div>
-            <p id="map-geo-status" class="text-xs text-slate-500 empty:hidden"></p>
 
             <!-- Barra temporale -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-2 space-y-1">
+                <div class="flex items-center justify-between gap-2">
                     <div class="flex items-baseline gap-2">
-                        <span class="text-xs font-medium text-slate-500">Ora</span>
-                        <span id="map-time-label" class="text-2xl font-bold text-slate-800 tabular-nums">--:--</span>
+                        <span id="map-time-label" class="text-xl font-bold text-slate-800 tabular-nums leading-none">--:--</span>
                         <button onclick="mapNow()" class="text-xs font-semibold text-blue-600 hover:underline">Adesso</button>
                     </div>
-                    <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
-                        <input type="checkbox" id="map-filter-on" checked onchange="mapToggleFilter(this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-600">
-                        Evidenzia le tappe attive
-                    </label>
+                    <div class="flex items-center gap-3">
+                        <button onclick="mapFit()" class="text-xs font-semibold text-blue-600 hover:underline">Adatta</button>
+                        <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                            <input type="checkbox" id="map-filter-on" checked onchange="mapToggleFilter(this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-600">
+                            Evidenzia
+                        </label>
+                    </div>
                 </div>
                 <div>
-                    <div id="map-gantt" class="relative h-7 mx-2"></div>
+                    <div id="map-gantt" class="relative h-5 mx-2"></div>
                     <input type="range" id="map-slider" min="480" max="1320" step="15" value="480" oninput="mapSetTime(this.value)" class="w-full accent-blue-600">
-                    <div id="map-ticks" class="relative h-4 mx-2 text-[10px] text-slate-400"></div>
+                    <div id="map-ticks" class="relative h-3 mx-2 text-[10px] text-slate-400"></div>
                 </div>
-                <div id="map-active" class="space-y-1.5"></div>
+                <div id="map-active" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-h-[28px]"></div>
             </div>
-
-            <div id="map-unplaced" class="empty:hidden"></div>
         </section>
 
     </main>
+
+    <!-- Menu in basso: 4 schede sempre visibili -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-2px_8px_rgba(0,0,0,0.06)]" style="padding-bottom: env(safe-area-inset-bottom)">
+        <div class="max-w-5xl mx-auto grid grid-cols-4">
+            <button id="tab-itinerario" onclick="switchTab('itinerario')" class="flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-blue-700 border-t-2 border-blue-600 -mt-px transition">
+                <i data-lucide="calendar-days" class="w-5 h-5"></i><span>Itinerario</span>
+            </button>
+            <button id="tab-info" onclick="switchTab('info')" class="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500 hover:text-slate-700 border-t-2 border-transparent -mt-px transition">
+                <i data-lucide="info" class="w-5 h-5"></i><span>Info & Voli</span>
+            </button>
+            <button id="tab-spese" onclick="switchTab('spese')" class="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500 hover:text-slate-700 border-t-2 border-transparent -mt-px transition">
+                <i data-lucide="wallet" class="w-5 h-5"></i><span>Budget & Spese</span>
+            </button>
+            <button id="tab-mappa" onclick="switchTab('mappa')" class="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500 hover:text-slate-700 border-t-2 border-transparent -mt-px transition">
+                <i data-lucide="map" class="w-5 h-5"></i><span>Mappa</span>
+            </button>
+        </div>
+    </nav>
 
     <!-- MODALE: AGGIUNGI / MODIFICA TAPPA -->
     <div id="activity-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
@@ -448,7 +447,7 @@
     </div>
 
     <!-- Toast Notifiche -->
-    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2">
+    <div id="toast" class="fixed bottom-20 right-4 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
         <span id="toast-message">Salvato!</span>
     </div>
@@ -870,7 +869,7 @@
             const [emoji, label] = wmo(weather.current.code);
             const hasTripForecast = DAYS_ORDER.some(d => weather.daily[isoDate(dayNumFromKey(d))]);
             el.innerHTML = `
-                <div class="bg-white border border-slate-200 rounded-2xl px-4 py-3 text-sm flex flex-wrap items-center gap-x-4 gap-y-1">
+                <div class="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs flex flex-wrap items-center gap-x-3 gap-y-0.5">
                     <span class="font-semibold text-slate-700">${emoji} Adesso a Bucarest: ${Math.round(weather.current.t)}°C, ${label}</span>
                     <span class="text-xs text-slate-500">${hasTripForecast
                         ? 'Le previsioni dei giorni di viaggio sono nelle schede dei giorni.'
@@ -881,9 +880,9 @@
         // ---- VISTA "OGGI" ----------------------------------------------------------
         function todayCardShell(icon, title, body) {
             return `
-                <div class="bg-gradient-to-r from-amber-300 to-amber-200 text-blue-950 rounded-2xl px-4 py-3 shadow-sm border border-amber-300/60">
+                <div class="bg-gradient-to-r from-amber-300 to-amber-200 text-blue-950 rounded-xl px-3 py-2 shadow-sm border border-amber-300/60">
                     <p class="font-bold text-sm">${icon} ${title}</p>
-                    ${body ? `<div class="text-sm mt-0.5">${body}</div>` : ''}
+                    ${body ? `<div class="text-xs sm:text-sm mt-0.5">${body}</div>` : ''}
                 </div>`;
         }
 
@@ -1236,14 +1235,16 @@
             const unEl = document.getElementById('map-unplaced');
             if (unEl) {
                 unEl.innerHTML = un.length ? `
-                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 space-y-1">
-                        <p class="font-semibold text-slate-700">Senza posizione sulla mappa</p>
-                        ${un.map(s => {
-                            const loc = (s.act.location || '').trim();
-                            const why = !loc ? 'nessun indirizzo' : (geoMiss[loc] ? 'posizione non trovata' : 'in ricerca…');
-                            return `<p>${fmtMin(s.start)} · ${escapeHtml(s.act.title)} <span class="text-slate-400">(${why})</span></p>`;
-                        }).join('')}
-                    </div>` : '';
+                    <details class="text-[11px] text-slate-600">
+                        <summary class="cursor-pointer select-none">ℹ️ ${un.length} ${un.length === 1 ? 'tappa' : 'tappe'} senza posizione sulla mappa</summary>
+                        <div class="pt-1 space-y-0.5">
+                            ${un.map(s => {
+                                const loc = (s.act.location || '').trim();
+                                const why = !loc ? 'nessun indirizzo' : (geoMiss[loc] ? 'posizione non trovata' : 'in ricerca…');
+                                return `<p>${fmtMin(s.start)} · ${escapeHtml(s.act.title)} <span class="text-slate-400">(${why})</span></p>`;
+                            }).join('')}
+                        </div>
+                    </details>` : '';
             }
 
             if (fit || !st.userMoved) mapFit();
@@ -1275,15 +1276,7 @@
             const active = st.stops.filter(isActive);
             box.innerHTML = active.length ? active.map(s => {
                 const a = s.act;
-                return `
-                    <div class="flex items-start gap-2 text-sm rounded-xl px-3 py-2 ${a.alt ? 'bg-orange-50 border border-orange-200' : 'bg-blue-50 border border-blue-100'}">
-                        <span class="text-[11px] font-bold ${a.alt ? 'text-orange-700' : 'text-blue-700'} shrink-0 mt-0.5">${fmtMin(s.start)}–${fmtMin(s.end)}</span>
-                        <span class="min-w-0">
-                            <span class="font-semibold text-slate-800">${escapeHtml(a.title)}</span>
-                            ${a.alt ? '<span class="text-[11px] font-bold bg-orange-200 text-orange-800 px-1.5 py-0.5 rounded-full ml-1">Alternativa</span>' : ''}
-                            ${s.coords ? '' : '<span class="text-xs text-slate-400"> (senza posizione)</span>'}
-                        </span>
-                    </div>`;
+                return `<button type="button" onclick="mapFocus('${escapeHtml(a.id)}')" class="shrink-0 flex items-center gap-1 text-xs rounded-full px-2.5 py-1 border ${a.alt ? 'bg-orange-50 border-orange-200 text-orange-800' : 'bg-blue-50 border-blue-200 text-blue-800'}"><b>${fmtMin(s.start)}</b><span class="max-w-[12rem] truncate">${escapeHtml(a.title)}</span></button>`;
             }).join('') : '<p class="text-xs text-slate-400">Nessuna tappa in programma a quest’ora.</p>';
         }
 
@@ -1307,8 +1300,8 @@
             document.getElementById('map-gantt').innerHTML =
                 stops.map(s => `<button type="button" onclick="mapSetTime(${s.start})"
                         title="${escapeHtml(s.act.title)} (${fmtMin(s.start)}–${fmtMin(s.end)})"
-                        class="absolute h-2.5 rounded-full hover:opacity-70 transition ${s.act.alt ? 'bg-orange-400' : 'bg-blue-500'}"
-                        style="left:${pct(s.start)}%;width:${Math.max(pct(s.end) - pct(s.start), 1.2)}%;top:${s.act.alt ? 16 : 0}px"></button>`).join('')
+                        class="absolute h-2 rounded-full hover:opacity-70 transition ${s.act.alt ? 'bg-orange-400' : 'bg-blue-500'}"
+                        style="left:${pct(s.start)}%;width:${Math.max(pct(s.end) - pct(s.start), 1.2)}%;top:${s.act.alt ? 11 : 0}px"></button>`).join('')
                 + '<div id="map-playhead" class="absolute top-[-2px] bottom-[-2px] w-0.5 bg-amber-500 rounded pointer-events-none"></div>';
 
             const step = span > 12 * 60 ? 120 : 60;
@@ -1354,10 +1347,10 @@
         function renderMapDayPills() {
             const el = document.getElementById('map-day-pills');
             if (!el) return;
-            const on = 'day-pill bg-blue-600 text-white px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-sm transition whitespace-nowrap';
-            const off = 'day-pill bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap';
+            const on = 'bg-blue-600 text-white font-semibold shadow-sm';
+            const off = 'bg-white text-slate-600 border border-slate-200 font-medium';
             el.innerHTML = DAY_NUMS.map(n =>
-                `<button onclick="mapSetDay('${dayKey(n)}')" class="${mapState.day === dayKey(n) ? on : off}">${n} Gen (${weekdayOf(n).slice(0, 3)})</button>`
+                `<button onclick="mapSetDay('${dayKey(n)}')" class="py-1.5 rounded-xl text-xs leading-tight transition ${mapState.day === dayKey(n) ? on : off}"><span class="block text-[10px] opacity-80">${weekdayOf(n).slice(0, 3)}</span>${n} Gen</button>`
             ).join('');
         }
 
@@ -1389,6 +1382,15 @@
             queueGeocoding(st.stops.map(s => s.act));
         }
 
+        window.mapFocus = (id) => {
+            const st = mapState;
+            const hit = st.markers.find(m => m.group.items.some(s => s.act.id === id));
+            if (!hit) { showToast('Questa tappa non ha una posizione sulla mappa'); return; }
+            st.userMoved = true;
+            st.map.setView(hit.group.coords, Math.max(st.map.getZoom(), 15));
+            hit.marker.openPopup();
+        };
+
         window.openMapTab = () => {
             const st = mapState;
             const msg = document.getElementById('map-unavailable');
@@ -1404,6 +1406,7 @@
                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                 }).addTo(st.map);
                 st.layer = L.layerGroup().addTo(st.map);
+                window.addEventListener('resize', () => st.map && st.map.invalidateSize());
                 ['mousedown', 'touchstart', 'wheel'].forEach(ev =>
                     st.map.getContainer().addEventListener(ev, () => { st.userMoved = true; }, { passive: true }));
                 const tr = tripStatus();
@@ -1514,6 +1517,7 @@
             const dot = document.getElementById('sync-dot');
             const text = document.getElementById('sync-text');
             text.textContent = label;
+            document.getElementById('sync-status').title = label;
             if (online) {
                 dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-xs";
             } else {
@@ -1733,6 +1737,40 @@
             return map[cat] || map.visita;
         }
 
+        // Schede aperte (restano aperte anche quando i dati si aggiornano)
+        const expandedActs = new Set();
+
+        window.toggleAct = (id) => {
+            const open = !expandedActs.has(id);
+            if (open) expandedActs.add(id); else expandedActs.delete(id);
+            const detail = document.getElementById('act-detail-' + id);
+            const chev = document.getElementById('act-chev-' + id);
+            const head = document.getElementById('act-head-' + id);
+            if (detail) detail.classList.toggle('hidden', !open);
+            if (chev) chev.classList.toggle('rotate-180', open);
+            if (head) head.setAttribute('aria-expanded', String(open));
+            updateToggleAllLabel();
+        };
+
+        function visibleActIds() {
+            const days = state.selectedDay === 'all' ? DAYS_ORDER : [state.selectedDay];
+            return days.flatMap(d => activitiesOf(d).map(a => a.id));
+        }
+
+        function updateToggleAllLabel() {
+            const btn = document.getElementById('toggle-all-btn');
+            if (!btn) return;
+            const ids = visibleActIds();
+            btn.textContent = ids.length && ids.every(id => expandedActs.has(id)) ? 'Comprimi tutto' : 'Espandi tutto';
+        }
+
+        window.toggleAllActs = () => {
+            const ids = visibleActIds();
+            const allOpen = ids.length && ids.every(id => expandedActs.has(id));
+            ids.forEach(id => { if (allOpen) expandedActs.delete(id); else expandedActs.add(id); });
+            renderItinerary();
+        };
+
         function renderItinerary() {
             const container = document.getElementById('itinerary-container');
             const daysToRender = state.selectedDay === 'all' ? DAYS_ORDER : [state.selectedDay];
@@ -1748,29 +1786,25 @@
                 const isToday = st.phase === 'during' && st.key === day;
                 const stops = dayRouteStops(day);
                 const routeBar = stops.length >= 2 ? `
-                    <div class="px-5 py-2 bg-blue-50/60 border-b border-slate-200 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                        <span class="font-semibold text-blue-900">🧭 Percorso del giorno su Google Maps</span>
+                    <div class="px-3 py-1.5 bg-blue-50/60 border-b border-slate-200 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px]">
+                        <span class="font-semibold text-blue-900">🧭 Percorso su Maps</span>
                         <a href="${escapeHtml(routeUrl(stops, 'walking'))}" target="_blank" rel="noopener" class="font-semibold text-blue-600 hover:underline">🚶 A piedi</a>
-                        <a href="${escapeHtml(routeUrl(stops, 'driving'))}" target="_blank" rel="noopener" class="font-semibold text-blue-600 hover:underline">🚕 In auto / Bolt</a>
+                        <a href="${escapeHtml(routeUrl(stops, 'driving'))}" target="_blank" rel="noopener" class="font-semibold text-blue-600 hover:underline">🚕 In auto</a>
                         ${stops.length > 10 ? '<span class="text-slate-400">(prime 10 tappe)</span>' : ''}
                     </div>` : '';
 
                 html += `
-                <div class="bg-white rounded-2xl border ${isToday ? 'border-amber-300 ring-2 ring-amber-200' : 'border-slate-200'} shadow-xs overflow-hidden">
-                    <div class="bg-slate-100/80 px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h3 class="font-bold text-slate-800 text-base">${day}
-                                ${isToday ? '<span class="ml-2 text-[11px] font-bold bg-amber-400 text-blue-950 px-2 py-0.5 rounded-full align-middle">OGGI</span>' : ''}
-                            </h3>
-                            <p class="text-xs text-slate-500">${weekdayOf(n)} • ${DAY_THEMES[n] || ''}</p>
+                <div class="bg-white rounded-2xl border ${isToday ? 'border-amber-300 ring-2 ring-amber-200' : 'border-slate-200'} overflow-hidden">
+                    <div class="bg-slate-100/80 px-3 py-2 border-b border-slate-200 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <h3 class="font-bold text-slate-800 text-sm">${day} <span class="font-normal text-slate-500 text-xs">· ${weekdayOf(n)}</span>${isToday ? ' <span class="ml-1 text-[10px] font-bold bg-amber-400 text-blue-950 px-1.5 py-0.5 rounded-full align-middle">OGGI</span>' : ''}</h3>
+                            <p class="text-[11px] text-slate-500 truncate">${DAY_THEMES[n] || ''}</p>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5 shrink-0">
                             ${weatherBadge(day)}
-                            ${dayTotal > 0 ? `<span class="text-xs font-semibold bg-white border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">
-                                Stima giorno: € ${dayTotal.toFixed(0)}
-                            </span>` : ''}
-                            <button onclick="openActivityModal(null, '${day}')" class="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1">
-                                <i data-lucide="plus-circle" class="w-4 h-4"></i> Aggiungi
+                            ${dayTotal > 0 ? `<span class="text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 px-2 py-0.5 rounded-lg">€ ${dayTotal.toFixed(0)}</span>` : ''}
+                            <button onclick="openActivityModal(null, '${day}')" title="Aggiungi tappa" class="p-1 text-blue-600 hover:bg-blue-50 rounded-lg">
+                                <i data-lucide="plus-circle" class="w-5 h-5"></i>
                             </button>
                         </div>
                     </div>
@@ -1778,75 +1812,62 @@
 
                     <div class="divide-y divide-slate-100">
                         ${activities.length === 0 ? `
-                            <div class="p-6 text-center text-sm text-slate-400">
-                                Nessuna tappa inserita per questo giorno.
-                            </div>
+                            <div class="p-4 text-center text-sm text-slate-400">Nessuna tappa inserita per questo giorno.</div>
                         ` : activities.map(act => {
+                            const open = expandedActs.has(act.id);
                             const badge = getCategoryBadge(act.category);
                             const mapsUrl = act.location ? mapsPlaceUrl(act.location) : null;
                             const isNext = !!nextAct && nextAct.id === act.id;
                             const isPast = isToday && !isNext && timeToMin(act.time) <= nowMin;
                             const photoUrl = safeUrl(act.image);
                             const hint = PHOTO_HINTS[act.id];
+                            const photoCls = 'w-full max-w-xs h-28 rounded-xl object-cover border border-slate-200 bg-slate-100';
                             const photoHtml = photoUrl
-                                ? `<img src="${escapeHtml(photoUrl)}" alt="" loading="lazy" onerror="this.remove()" class="w-16 h-16 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border border-slate-200 bg-slate-100">`
-                                : (hint ? `<img data-wiki="${escapeHtml(hint)}" alt="" class="hidden w-16 h-16 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border border-slate-200 bg-slate-100">` : '');
+                                ? `<img src="${escapeHtml(photoUrl)}" alt="" loading="lazy" onerror="this.remove()" class="${photoCls}">`
+                                : (hint ? `<img data-wiki="${escapeHtml(hint)}" alt="" class="hidden ${photoCls}">` : '');
                             return `
-                            <div class="p-4 sm:px-5 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isNext ? 'bg-amber-50 ring-2 ring-inset ring-amber-300' : ''} ${isPast ? 'opacity-60' : ''} ${act.alt ? 'border-l-4 border-dashed border-slate-300 bg-slate-50/70' : ''}">
-                                <div class="flex items-start gap-3.5 min-w-0 flex-1">
-                                    <!-- Orario -->
-                                    <div class="bg-blue-50 text-blue-800 font-bold text-xs px-2.5 py-1.5 rounded-lg border border-blue-100 shrink-0 mt-0.5">
-                                        ${escapeHtml(act.time)}${act.until ? `<span class="block font-medium text-[10px] text-blue-500">–${escapeHtml(act.until)}</span>` : ''}
-                                    </div>
+                            <div class="${isNext ? 'bg-amber-50 ring-2 ring-inset ring-amber-300' : ''} ${isPast ? 'opacity-60' : ''} ${act.alt ? 'border-l-4 border-dashed border-slate-300 bg-slate-50/70' : ''}">
+                                <button type="button" id="act-head-${act.id}" onclick="toggleAct('${act.id}')" aria-expanded="${open}" class="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-slate-50/80 transition">
+                                    <span class="w-12 shrink-0 text-center bg-blue-50 text-blue-800 font-bold text-xs py-1 rounded-lg border border-blue-100 leading-tight">${escapeHtml(act.time)}${act.until ? `<span class="block font-medium text-[10px] text-blue-500">–${escapeHtml(act.until)}</span>` : ''}</span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block text-sm font-semibold text-slate-800 leading-snug line-clamp-2">${escapeHtml(act.title)}</span>
+                                        <span class="flex flex-wrap items-center gap-1 mt-0.5">
+                                            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${badge.bg}">${badge.icon} ${badge.label}</span>
+                                            ${isNext ? '<span class="text-[10px] font-bold bg-amber-400 text-blue-950 px-1.5 py-0.5 rounded-full">⏭ PROSSIMA</span>' : ''}
+                                            ${act.alt ? '<span class="text-[10px] font-bold bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-full">↔ ALTERNATIVA</span>' : ''}
+                                            ${act.booked ? '<span class="text-[10px] font-semibold text-emerald-700">✓ Prenotato</span>' : ''}
+                                            ${act.todo && !act.booked ? '<span class="text-[10px] font-semibold text-amber-700">⚠️ da verificare</span>' : ''}
+                                        </span>
+                                    </span>
+                                    <span id="act-chev-${act.id}" class="shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}">
+                                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                    </span>
+                                </button>
 
-                                    <!-- Dettagli -->
-                                    <div class="space-y-1 min-w-0 flex-1">
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <h4 class="font-semibold text-slate-800 text-sm sm:text-base">${escapeHtml(act.title)}</h4>
-                                            ${isNext ? '<span class="text-[11px] font-bold bg-amber-400 text-blue-950 px-2 py-0.5 rounded-full">⏭ PROSSIMA</span>' : ''}
-                                            ${act.alt ? '<span class="text-[11px] font-bold bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full">↔ ALTERNATIVA</span>' : ''}
-                                            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border ${badge.bg}">
-                                                ${badge.icon} ${badge.label}
-                                            </span>
-                                            ${act.booked ? `
-                                                <button onclick="toggleBooked('${act.id}')" class="text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1 hover:bg-emerald-100 transition">
-                                                    ✓ Prenotato
-                                                </button>
-                                            ` : `
-                                                <button onclick="toggleBooked('${act.id}')" class="text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200 px-2 py-0.5 rounded-full hover:bg-slate-200 transition">
-                                                    Da prenotare
-                                                </button>
-                                            `}
-                                        </div>
-
-                                        ${act.notes ? `<p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(act.notes)}</p>` : ''}
-                                        ${act.transport ? `<p class="text-xs text-slate-500 leading-relaxed">🚕 ${escapeHtml(act.transport)}</p>` : ''}
-                                        ${act.kids ? `<p class="text-xs text-slate-500 leading-relaxed">👶 ${escapeHtml(act.kids)}</p>` : ''}
-                                        ${act.todo ? `<p class="text-xs font-semibold text-amber-700 leading-relaxed">⚠️ ${escapeHtml(act.todo)}</p>` : ''}
-
-                                        <div class="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-slate-500">
-                                            ${act.location ? `
-                                                <a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener" class="text-blue-600 hover:underline flex items-center gap-1">
-                                                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${escapeHtml(safeUrl(act.location) ? 'Apri su Maps' : act.location)}
-                                                </a>
-                                            ` : ''}
-                                            ${Number(act.cost) > 0 ? `
-                                                <span class="font-semibold text-slate-700">€ ${Number(act.cost).toFixed(2)}</span>
-                                            ` : ''}
-                                        </div>
-                                    </div>
-
+                                <div id="act-detail-${act.id}" class="${open ? '' : 'hidden'} px-3 pb-3 pl-[4.5rem] space-y-1.5">
                                     ${photoHtml}
-                                </div>
-
-                                <!-- Azioni Edit / Delete -->
-                                <div class="flex items-center gap-1 self-end sm:self-center shrink-0">
-                                    <button onclick="openActivityModal('${act.id}')" title="Modifica" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition">
-                                        <i data-lucide="pencil" class="w-4 h-4"></i>
-                                    </button>
-                                    <button onclick="deleteActivity('${act.id}')" title="Elimina" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                    </button>
+                                    ${act.notes ? `<p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(act.notes)}</p>` : ''}
+                                    ${act.transport ? `<p class="text-xs text-slate-500 leading-relaxed">🚕 ${escapeHtml(act.transport)}</p>` : ''}
+                                    ${act.kids ? `<p class="text-xs text-slate-500 leading-relaxed">👶 ${escapeHtml(act.kids)}</p>` : ''}
+                                    ${act.todo ? `<p class="text-xs font-semibold text-amber-700 leading-relaxed">⚠️ ${escapeHtml(act.todo)}</p>` : ''}
+                                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                                        ${act.location ? `
+                                            <a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener" class="text-blue-600 hover:underline flex items-center gap-1 min-w-0">
+                                                <i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i> <span class="truncate max-w-[14rem]">${escapeHtml(safeUrl(act.location) ? 'Apri su Maps' : act.location)}</span>
+                                            </a>` : ''}
+                                        ${Number(act.cost) > 0 ? `<span class="font-semibold text-slate-700">€ ${Number(act.cost).toFixed(2)}</span>` : ''}
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                                        <button onclick="toggleBooked('${act.id}')" class="text-[11px] font-semibold px-2 py-1 rounded-lg border ${act.booked ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">
+                                            ${act.booked ? '✓ Prenotato' : 'Segna come prenotato'}
+                                        </button>
+                                        <button onclick="openActivityModal('${act.id}')" class="text-[11px] font-semibold px-2 py-1 rounded-lg text-slate-600 hover:bg-blue-50 hover:text-blue-600 flex items-center gap-1">
+                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifica
+                                        </button>
+                                        <button onclick="deleteActivity('${act.id}')" class="text-[11px] font-semibold px-2 py-1 rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-600 flex items-center gap-1">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Elimina
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                             `;
@@ -1857,6 +1878,7 @@
             });
 
             container.innerHTML = html;
+            updateToggleAllLabel();
 
             // Foto automatiche da Wikipedia per le tappe senza immagine propria
             container.querySelectorAll('img[data-wiki]').forEach(img => {
@@ -1960,15 +1982,14 @@
         // =========================================================================
         window.switchTab = (tabName) => {
             state.currentTab = tabName;
+            const ON = 'flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-blue-700 border-t-2 border-blue-600 -mt-px transition';
+            const OFF = 'flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500 hover:text-slate-700 border-t-2 border-transparent -mt-px transition';
             ['itinerario', 'info', 'spese', 'mappa'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
-                const btn = document.getElementById(`tab-${t}`);
-                if (t === tabName) {
-                    btn.className = 'pb-3 text-white font-semibold border-b-2 border-amber-400 flex items-center gap-2 transition';
-                } else {
-                    btn.className = 'pb-3 text-blue-200 hover:text-white flex items-center gap-2 transition';
-                }
+                document.getElementById(`tab-${t}`).className = t === tabName ? ON : OFF;
             });
+            document.body.classList.toggle('map-mode', tabName === 'mappa');
+            window.scrollTo(0, 0);
             if (tabName === 'mappa') openMapTab();
         };
 
