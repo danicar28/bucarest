@@ -35,6 +35,16 @@
         body.map-mode main { min-height: 0; padding-top: .5rem; padding-bottom: 4.5rem; display: flex; flex-direction: column; }
         body.map-mode #view-mappa { flex: 1 1 auto; min-height: 0; }
         #map-slider { height: 24px; }
+        .metro-label { background: rgba(255,255,255,.88); border: 0; box-shadow: none; color: #0f172a;
+                       font-size: 10px; font-weight: 600; padding: 1px 4px; border-radius: 4px; }
+        .metro-label:before { display: none; }
+        .metro-labels-off .metro-label { display: none; }
+        .hotel-pin { width: 30px; height: 30px; background: #7c3aed; border: 3px solid #fff; border-radius: 50% 50% 50% 0;
+                     transform: rotate(-45deg); box-shadow: 0 2px 7px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
+        .hotel-pin span { transform: rotate(45deg); font-size: 14px; line-height: 1; }
+        .gps-dot { width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff;
+                   box-shadow: 0 0 0 0 rgba(37,99,235,.55); animation: gpsPulse 2s infinite; }
+        @keyframes gpsPulse { 70% { box-shadow: 0 0 0 14px rgba(37,99,235,0); } 100% { box-shadow: 0 0 0 0 rgba(37,99,235,0); } }
         .mk { position: relative; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
               font-weight: 700; font-size: 13px; color: #fff; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35);
               transition: transform .15s, opacity .15s, box-shadow .15s; }
@@ -166,6 +176,18 @@
                 <div id="map-canvas" class="isolate absolute inset-0"></div>
                 <div id="map-unavailable" class="hidden absolute inset-0 z-10 bg-amber-50 text-amber-800 text-sm p-4">
                     La mappa non è disponibile (serve una connessione internet per caricarla). Riprova più tardi.
+                </div>
+                <div class="absolute top-2 right-2 z-10 bg-white/95 rounded-xl shadow px-2.5 py-1.5 text-xs space-y-1 max-w-[11rem]">
+                    <label class="flex items-center gap-1.5 cursor-pointer select-none font-semibold text-slate-700">
+                        <input type="checkbox" id="metro-toggle" onchange="toggleMetro(this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-600">
+                        🚇 Metropolitana
+                    </label>
+                    <div id="metro-legend" class="hidden flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-semibold text-slate-600"></div>
+                    <p id="metro-status" class="hidden text-[10px] text-slate-500 leading-tight"></p>
+                    <div class="flex items-center gap-1.5">
+                        <button id="gps-btn" onclick="toggleGps()" class="flex-1 rounded-lg border text-[11px] font-semibold px-2 py-1 transition bg-white border-slate-300 text-slate-700">📍 Io</button>
+                        <button onclick="mapGoHotel()" class="flex-1 rounded-lg border border-violet-300 bg-violet-50 text-violet-700 text-[11px] font-semibold px-2 py-1 transition">🏨 Hotel</button>
+                    </div>
                 </div>
                 <div class="absolute bottom-2 left-2 z-10 bg-white/90 rounded-lg px-2 py-1 text-[10px] text-slate-600 flex items-center gap-2 shadow">
                     <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-blue-600"></span>Programma</span>
@@ -435,9 +457,9 @@
 
     <!-- MODALE: CONFIGURAZIONE FIREBASE & RIPRISTINO -->
     <div id="config-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-lg font-bold text-slate-800">Connessione Firebase & Dati</h3>
+                <h3 class="text-lg font-bold text-slate-800">Impostazioni</h3>
                 <button onclick="closeModal('config-modal')" class="text-slate-400 hover:text-slate-600 p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
@@ -445,6 +467,20 @@
             <p class="text-xs text-slate-600 leading-relaxed">
                 L'app è configurata per il tuo progetto <strong>viaggio-bucarest</strong>. Se vedi stato "Locale", verifica nella Console Firebase che in <strong>Firestore > Regole</strong> sia impostato <code>allow read, write: if request.auth != null;</code> e che in <strong>Authentication</strong> sia attivo <strong>Anonimo</strong>.
             </p>
+            <div class="bg-violet-50 border border-violet-100 rounded-xl p-3 space-y-2">
+                <p class="text-xs font-semibold text-violet-900">🏨 Il mio hotel (pin viola sulla mappa)</p>
+                <p id="hotel-current" class="text-xs text-slate-600"></p>
+                <div class="flex gap-2">
+                    <input type="text" id="hotel-query" placeholder="Nome o indirizzo dell'hotel" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 outline-none bg-white">
+                    <button type="button" id="hotel-search-btn" onclick="searchHotel()" class="px-3 py-2 text-xs font-semibold bg-white hover:bg-violet-100 border border-violet-200 text-violet-800 rounded-xl transition shrink-0">Cerca</button>
+                </div>
+                <div id="hotel-results" class="space-y-1"></div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="setHotelFromGps()" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-violet-200 text-violet-800 hover:bg-violet-100">📍 Usa la mia posizione attuale</button>
+                    <button type="button" onclick="resetHotel()" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">↩︎ Ripristina quello del piano</button>
+                </div>
+                <p class="text-[10px] text-slate-400">Viene salvato solo su questo telefono: ognuno può impostare il proprio.</p>
+            </div>
             <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-900 leading-relaxed">
                 <p class="font-semibold mb-0.5">📲 Installa l'app sul telefono</p>
                 <p><b>iPhone (Safari):</b> Condividi → Aggiungi alla schermata Home.<br>
@@ -1269,6 +1305,7 @@
 
             if (fit || !st.userMoved) mapFit();
             applyTimeHighlight();
+            renderHotelMarker(false);
         }
 
         function applyTimeHighlight() {
@@ -1402,6 +1439,425 @@
             queueGeocoding(st.stops.map(s => s.act));
         }
 
+        // =========================================================================
+        // LIVELLO METROPOLITANA (dati OpenStreetMap via Overpass, salvati sul dispositivo)
+        // =========================================================================
+        const METRO_COLORS = { M1: '#eab308', M2: '#2563eb', M3: '#dc2626', M4: '#16a34a', M5: '#ea580c' };
+        const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+        const METRO_BBOX = '44.30,25.90,44.62,26.35';
+        const METRO_QUERY = `[out:json][timeout:40];
+relation["type"="route"]["route"="subway"](${METRO_BBOX})->.r;
+.r out geom;
+(
+  nwr["railway"="station"]["station"="subway"](${METRO_BBOX});
+  nwr["public_transport"="station"]["subway"="yes"](${METRO_BBOX});
+);
+out center;`;
+        const metroState = { on: false, data: null, layer: null, loading: null };
+
+        const r5 = v => Math.round(v * 1e5) / 1e5;
+
+        function distToSegM(p, a, b) {
+            const kx = 111320 * Math.cos(p[0] * Math.PI / 180), ky = 110540;
+            const px = p[1] * kx, py = p[0] * ky, ax = a[1] * kx, ay = a[0] * ky, bx = b[1] * kx, by = b[0] * ky;
+            const dx = bx - ax, dy = by - ay;
+            const t = (dx === 0 && dy === 0) ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+            return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+        }
+
+        // Trasforma la risposta di Overpass in linee (tracciati colorati) e fermate (con le linee che ci passano)
+        function processMetro(data) {
+            const byRef = {};
+            (data.elements || []).filter(e => e.type === 'relation' && e.tags && e.tags.route === 'subway' && e.members).forEach(rel => {
+                const t = rel.tags;
+                const m = String(t.ref || '').toUpperCase().match(/\bM\s?(\d)\b/) || String(t.name || '').toUpperCase().match(/\bM\s?(\d)\b/);
+                const ref = m ? 'M' + m[1] : String(t.ref || t.name || '?');
+                const osmColor = /^#?[0-9a-f]{6}$/i.test(t.colour || '') ? (t.colour.startsWith('#') ? t.colour : '#' + t.colour) : null;
+                const line = byRef[ref] || (byRef[ref] = { ref, color: METRO_COLORS[ref] || osmColor || '#64748b', ways: {} });
+                rel.members.forEach(mem => {
+                    if (mem.type !== 'way' || !mem.geometry || mem.geometry.length < 2) return;
+                    if (/^(platform|stop)/.test(mem.role || '')) return;
+                    line.ways[mem.ref] = mem.geometry.map(p => [r5(p.lat), r5(p.lon)]);
+                });
+            });
+            const lines = Object.values(byRef)
+                .map(l => ({ ref: l.ref, color: l.color, ways: Object.values(l.ways) }))
+                .sort((a, b) => a.ref.localeCompare(b.ref));
+
+            const stations = [];
+            (data.elements || []).filter(e => !(e.tags && e.tags.route === 'subway') && e.tags && e.tags.name).forEach(e => {
+                const lat = e.lat !== undefined ? e.lat : (e.center && e.center.lat);
+                const lon = e.lon !== undefined ? e.lon : (e.center && e.center.lon);
+                if (lat === undefined || lon === undefined) return;
+                const dup = stations.find(s => s.name === e.tags.name &&
+                    Math.hypot((s.lat - lat) * 110540, (s.lon - lon) * 111320 * Math.cos(lat * Math.PI / 180)) < 200);
+                if (dup) return;
+                stations.push({ name: e.tags.name, lat: r5(lat), lon: r5(lon), lines: [] });
+            });
+            stations.forEach(s => {
+                lines.forEach(l => {
+                    const near = l.ways.some(w => {
+                        for (let i = 0; i < w.length - 1; i++) {
+                            if (distToSegM([s.lat, s.lon], w[i], w[i + 1]) < 90) return true;
+                        }
+                        return false;
+                    });
+                    if (near) s.lines.push(l.ref);
+                });
+            });
+            return { t: Date.now(), lines, stations };
+        }
+
+        async function fetchOverpass(query) {
+            for (const base of OVERPASS_URLS) {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 45000);
+                try {
+                    const res = await fetch(base + '?data=' + encodeURIComponent(query), { signal: ctrl.signal });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    if (data && data.elements && data.elements.length) return data;
+                } catch (e) {
+                    // provo il server successivo
+                } finally {
+                    clearTimeout(timer);
+                }
+            }
+            return null;
+        }
+
+        async function loadMetroData() {
+            try {
+                const c = JSON.parse(localStorage.getItem('metro_cache_v1') || 'null');
+                if (c && c.lines && c.lines.length && Date.now() - c.t < 30 * 86400000) return c;
+            } catch (e) {}
+            const raw = await fetchOverpass(METRO_QUERY);
+            if (!raw) return null;
+            const data = processMetro(raw);
+            if (!data.lines.length) return null;
+            try { localStorage.setItem('metro_cache_v1', JSON.stringify(data)); } catch (e) {}
+            return data;
+        }
+
+        function setMetroStatus(text) {
+            const el = document.getElementById('metro-status');
+            if (!el) return;
+            el.textContent = text || '';
+            el.classList.toggle('hidden', !text);
+        }
+
+        function updateMetroLabels() {
+            const st = mapState;
+            if (!st.map) return;
+            st.map.getContainer().classList.toggle('metro-labels-off', st.map.getZoom() < 14);
+        }
+
+        function renderMetro() {
+            const st = mapState;
+            const d = metroState.data;
+            if (!st.map || !d) return;
+            if (!metroState.layer) metroState.layer = L.layerGroup();
+            const layer = metroState.layer;
+            layer.clearLayers();
+
+            // Prima i bordi bianchi, poi i colori: agli incroci nessuna linea ne copre un'altra
+            d.lines.forEach(l => l.ways.forEach(w =>
+                L.polyline(w, { pane: 'metroLines', color: '#ffffff', weight: 8, opacity: 0.9, interactive: false }).addTo(layer)));
+            d.lines.forEach(l => l.ways.forEach(w =>
+                L.polyline(w, { pane: 'metroLines', color: l.color, weight: 5, opacity: 0.95, interactive: false }).addTo(layer)));
+
+            const colorOf = ref => (d.lines.find(l => l.ref === ref) || {}).color || '#64748b';
+            d.stations.forEach(s => {
+                const chips = s.lines.map(r => `<span style="display:inline-block;background:${colorOf(r)};color:#fff;font-weight:700;font-size:11px;border-radius:9999px;padding:1px 7px;margin-right:3px">${escapeHtml(r)}</span>`).join('');
+                const m = L.circleMarker([s.lat, s.lon], { pane: 'metroStations', radius: 5.5, color: '#0f172a', weight: 2, fillColor: '#ffffff', fillOpacity: 1 });
+                m.bindTooltip(escapeHtml(s.name), { permanent: true, direction: 'right', offset: [7, 0], className: 'metro-label' });
+                m.bindPopup(`<div style="font-weight:700;font-size:13px">🚇 ${escapeHtml(s.name)}</div>${chips ? `<div style="margin-top:4px">${chips}</div>` : ''}`);
+                m.addTo(layer);
+            });
+
+            const legend = document.getElementById('metro-legend');
+            if (legend) {
+                legend.innerHTML = d.lines.map(l =>
+                    `<span class="flex items-center gap-1"><span class="inline-block w-3.5 h-1.5 rounded" style="background:${l.color}"></span>${escapeHtml(l.ref)}</span>`).join('');
+            }
+            updateMetroLabels();
+        }
+
+        window.toggleMetro = async (on) => {
+            const st = mapState;
+            metroState.on = !!on;
+            try { localStorage.setItem('metro_on', on ? '1' : '0'); } catch (e) {}
+            const legend = document.getElementById('metro-legend');
+            if (legend) { legend.classList.toggle('hidden', !on); legend.classList.toggle('flex', !!on); }
+            if (!on) {
+                if (metroState.layer && st.map) st.map.removeLayer(metroState.layer);
+                setMetroStatus('');
+                return;
+            }
+            if (!metroState.data) {
+                setMetroStatus('Carico linee e fermate…');
+                if (!metroState.loading) metroState.loading = loadMetroData().finally(() => { metroState.loading = null; });
+                metroState.data = await metroState.loading;
+            }
+            if (!metroState.on) return;                    // spento mentre caricava
+            if (!metroState.data) {
+                setMetroStatus('Metro non disponibile ora, riprova più tardi.');
+                document.getElementById('metro-toggle').checked = false;
+                metroState.on = false;
+                if (legend) { legend.classList.add('hidden'); legend.classList.remove('flex'); }
+                return;
+            }
+            renderMetro();
+            if (st.map && metroState.layer) st.map.addLayer(metroState.layer);
+            setMetroStatus('');
+        };
+
+        function initMetro() {
+            const st = mapState;
+            st.map.createPane('metroLines').style.zIndex = 380;
+            st.map.createPane('metroStations').style.zIndex = 390;
+            st.map.on('zoomend', updateMetroLabels);
+            let wasOn = false;
+            try { wasOn = localStorage.getItem('metro_on') === '1'; } catch (e) {}
+            if (wasOn) {
+                document.getElementById('metro-toggle').checked = true;
+                toggleMetro(true);
+            }
+        }
+
+        // =========================================================================
+        // HOTEL (impostabile) E POSIZIONE ATTUALE (GPS)
+        // =========================================================================
+        const HOTEL_DEFAULT_NAME = 'Mercure Bucharest City Center';
+        const hotelState = { layer: null, marker: null, key: '', results: [] };
+        const gpsState = { wanted: false, watchId: null, marker: null, circle: null, first: true, last: null, errShown: false };
+
+        function haversineM(a, b) {
+            const R = 6371000, toRad = d => d * Math.PI / 180;
+            const dLat = toRad(b[0] - a[0]), dLon = toRad(b[1] - a[1]);
+            const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLon / 2) ** 2;
+            return 2 * R * Math.asin(Math.sqrt(h));
+        }
+        function fmtDist(m) {
+            return m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`;
+        }
+
+        // ---- Hotel -------------------------------------------------------------------------------
+        function loadHotel() {
+            try {
+                const h = JSON.parse(localStorage.getItem('my_hotel') || 'null');
+                if (h && typeof h.lat === 'number' && typeof h.lng === 'number') return h;
+            } catch (e) {}
+            return null;
+        }
+
+        // Se non ne hai scelto uno, usa l'hotel del piano (Mercure), appena localizzato
+        function getHotel() {
+            const h = loadHotel();
+            if (h) return h;
+            const c = SEED_COORDS[HOTEL] || geoCache[HOTEL];
+            return c ? { name: HOTEL_DEFAULT_NAME, lat: c[0], lng: c[1], isDefault: true } : null;
+        }
+
+        function hotelPopupHtml(h) {
+            const dist = gpsState.last
+                ? `<div style="font-size:12px;color:#475569;margin:2px 0">A ${fmtDist(haversineM(gpsState.last, [h.lat, h.lng]))} da te</div>` : '';
+            return `<div style="min-width:170px"><div style="font-weight:700;font-size:13px">🏨 ${escapeHtml(h.name)}</div>${dist}
+                <a href="https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}&travelmode=walking" target="_blank" rel="noopener" style="font-size:12px;color:#2563eb">🚶 Indicazioni a piedi</a></div>`;
+        }
+
+        function renderHotelMarker(force) {
+            const st = mapState;
+            if (!st.map) return;
+            const h = getHotel();
+            const key = h ? `${h.lat},${h.lng},${h.name}` : '';
+            if (!force && key === hotelState.key) return;
+            hotelState.key = key;
+            if (!hotelState.layer) hotelState.layer = L.layerGroup().addTo(st.map);
+            hotelState.layer.clearLayers();
+            hotelState.marker = null;
+            if (!h) return;
+            const icon = L.divIcon({
+                className: '',
+                html: '<div class="hotel-pin"><span>🏨</span></div>',
+                iconSize: [30, 30], iconAnchor: [15, 36], popupAnchor: [0, -34]
+            });
+            hotelState.marker = L.marker([h.lat, h.lng], { icon, zIndexOffset: 1500 }).addTo(hotelState.layer);
+            hotelState.marker.bindPopup(hotelPopupHtml(h));
+        }
+
+        window.mapGoHotel = () => {
+            const st = mapState;
+            const h = getHotel();
+            if (!h) { showToast('Hotel non ancora localizzato: impostalo da ⚙️ Impostazioni'); return; }
+            st.userMoved = true;
+            st.map.setView([h.lat, h.lng], Math.max(st.map.getZoom(), 15));
+            if (hotelState.marker) hotelState.marker.openPopup();
+        };
+
+        // Impostazioni: ricerca e salvataggio dell'hotel (solo su questo dispositivo)
+        function renderHotelSettings() {
+            const el = document.getElementById('hotel-current');
+            if (!el) return;
+            const h = getHotel();
+            el.textContent = h
+                ? `${h.name} · ${h.isDefault ? 'dal piano Excel' : 'scelto da te'}`
+                : 'Hotel del piano non ancora localizzato: cercalo qui sotto o usa la tua posizione.';
+            document.getElementById('hotel-results').innerHTML = '';
+        }
+
+        async function nominatimSearch(q) {
+            const p = new URLSearchParams({ format: 'jsonv2', limit: '5', countrycodes: 'ro', 'accept-language': 'it', q, viewbox: '25.90,44.62,26.35,44.30' });
+            const res = await fetch('https://nominatim.openstreetmap.org/search?' + p.toString());
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            return (data || []).map(d => ({ name: d.display_name, lat: parseFloat(d.lat), lng: parseFloat(d.lon) }));
+        }
+
+        window.searchHotel = async () => {
+            const q = document.getElementById('hotel-query').value.trim();
+            const box = document.getElementById('hotel-results');
+            if (!q) { showToast('Scrivi il nome o l’indirizzo dell’hotel'); return; }
+            const btn = document.getElementById('hotel-search-btn');
+            btn.disabled = true; btn.textContent = 'Cerco...';
+            try {
+                let res = await nominatimSearch(q);
+                if (!res.length && !/bucure|bucharest/i.test(q)) res = await nominatimSearch(q + ', București');
+                hotelState.results = res;
+                box.innerHTML = res.length
+                    ? res.map((r, i) => `<button type="button" onclick="pickHotel(${i})" class="w-full text-left text-xs bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-lg px-2.5 py-1.5 leading-snug">${escapeHtml(r.name)}</button>`).join('')
+                    : '<p class="text-xs text-slate-500">Nessun risultato: prova con l’indirizzo (via e numero) oppure usa la tua posizione.</p>';
+            } catch (e) {
+                box.innerHTML = '<p class="text-xs text-red-600">Ricerca non riuscita: controlla la connessione e riprova.</p>';
+            }
+            btn.disabled = false; btn.textContent = 'Cerca';
+        };
+
+        function saveHotel(name, lat, lng) {
+            try { localStorage.setItem('my_hotel', JSON.stringify({ name, lat, lng })); } catch (e) {}
+            renderHotelSettings();
+            renderHotelMarker(true);
+            showToast('Hotel salvato sulla mappa');
+        }
+
+        window.pickHotel = (i) => {
+            const r = hotelState.results[i];
+            if (!r) return;
+            const typed = document.getElementById('hotel-query').value.trim();
+            saveHotel(typed || r.name.split(',')[0], r.lat, r.lng);
+        };
+
+        window.setHotelFromGps = () => {
+            if (!('geolocation' in navigator)) { showToast('GPS non disponibile su questo dispositivo'); return; }
+            showToast('Cerco la tua posizione…');
+            navigator.geolocation.getCurrentPosition(
+                pos => saveHotel(document.getElementById('hotel-query').value.trim() || 'Il mio hotel', pos.coords.latitude, pos.coords.longitude),
+                () => showToast('Posizione non disponibile: controlla il permesso del browser'),
+                { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+            );
+        };
+
+        window.resetHotel = () => {
+            try { localStorage.removeItem('my_hotel'); } catch (e) {}
+            renderHotelSettings();
+            renderHotelMarker(true);
+            showToast('Hotel del piano ripristinato');
+        };
+
+        // ---- Posizione GPS -----------------------------------------------------------------------
+        function updateGpsButton() {
+            const b = document.getElementById('gps-btn');
+            if (!b) return;
+            const on = gpsState.wanted;
+            b.textContent = on ? (gpsState.last ? '📍 Io ✓' : '📍 Cerco…') : '📍 Io';
+            b.className = 'flex-1 rounded-lg border text-[11px] font-semibold px-2 py-1 transition '
+                + (on ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-300 text-slate-700');
+        }
+
+        function meHtml(ll, acc) {
+            const h = getHotel();
+            return `<div style="min-width:170px"><div style="font-weight:700;font-size:13px">📍 Sei qui</div>
+                <div style="font-size:12px;color:#475569">precisione ±${Math.round(acc)} m</div>
+                ${h ? `<div style="font-size:12px;color:#475569;margin:2px 0">🏨 Hotel a ${fmtDist(haversineM(ll, [h.lat, h.lng]))}</div>
+                <a href="https://www.google.com/maps/dir/?api=1&origin=${ll[0]},${ll[1]}&destination=${h.lat},${h.lng}&travelmode=walking" target="_blank" rel="noopener" style="font-size:12px;color:#2563eb">🚶 Torna all’hotel</a>` : ''}</div>`;
+        }
+
+        function onGpsPosition(pos) {
+            const st = mapState;
+            if (!st.map) return;
+            const { latitude, longitude, accuracy } = pos.coords;
+            const ll = [latitude, longitude];
+            gpsState.last = ll;
+            if (!gpsState.marker) {
+                gpsState.circle = L.circle(ll, { radius: Math.min(accuracy, 800), color: '#2563eb', weight: 1, fillColor: '#3b82f6', fillOpacity: 0.12, interactive: false }).addTo(st.map);
+                gpsState.marker = L.marker(ll, {
+                    icon: L.divIcon({ className: '', html: '<div class="gps-dot"></div>', iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -10] }),
+                    zIndexOffset: 2000
+                }).addTo(st.map);
+                gpsState.marker.bindPopup('');
+            } else {
+                gpsState.marker.setLatLng(ll);
+                gpsState.circle.setLatLng(ll);
+                gpsState.circle.setRadius(Math.min(accuracy, 800));
+            }
+            gpsState.marker.setPopupContent(meHtml(ll, accuracy));
+            const h = getHotel();
+            if (hotelState.marker && h) hotelState.marker.setPopupContent(hotelPopupHtml(h));
+            if (gpsState.first) {
+                gpsState.first = false;
+                st.userMoved = true;
+                st.map.setView(ll, Math.max(st.map.getZoom(), 15));
+            }
+            updateGpsButton();
+        }
+
+        function onGpsError(err) {
+            if (err && err.code === 1) {
+                showToast('Permesso di posizione negato: consentilo nelle impostazioni del browser');
+                gpsState.wanted = false;
+                pauseGps();
+                updateGpsButton();
+                return;
+            }
+            if (!gpsState.errShown) { gpsState.errShown = true; showToast('Posizione non disponibile al momento…'); }
+        }
+
+        function startGpsWatch() {
+            if (gpsState.watchId !== null || !('geolocation' in navigator)) return;
+            gpsState.watchId = navigator.geolocation.watchPosition(onGpsPosition, onGpsError,
+                { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+        }
+        function pauseGps() {
+            if (gpsState.watchId !== null) {
+                navigator.geolocation.clearWatch(gpsState.watchId);
+                gpsState.watchId = null;
+            }
+        }
+        function resumeGps() { if (gpsState.wanted) startGpsWatch(); }
+
+        window.toggleGps = () => {
+            if (!('geolocation' in navigator)) { showToast('GPS non disponibile su questo dispositivo'); return; }
+            const st = mapState;
+            if (gpsState.wanted) {
+                gpsState.wanted = false;
+                pauseGps();
+                if (st.map) {
+                    if (gpsState.marker) st.map.removeLayer(gpsState.marker);
+                    if (gpsState.circle) st.map.removeLayer(gpsState.circle);
+                }
+                gpsState.marker = null; gpsState.circle = null; gpsState.last = null;
+                const h = getHotel();
+                if (hotelState.marker && h) hotelState.marker.setPopupContent(hotelPopupHtml(h));
+                updateGpsButton();
+                return;
+            }
+            gpsState.wanted = true;
+            gpsState.first = true;
+            gpsState.errShown = false;
+            updateGpsButton();
+            startGpsWatch();
+        };
+
         window.mapFocus = (id) => {
             const st = mapState;
             const hit = st.markers.find(m => m.group.items.some(s => s.act.id === id));
@@ -1427,6 +1883,7 @@
                 }).addTo(st.map);
                 st.layer = L.layerGroup().addTo(st.map);
                 window.addEventListener('resize', () => st.map && st.map.invalidateSize());
+                initMetro();
                 ['mousedown', 'touchstart', 'wheel'].forEach(ev =>
                     st.map.getContainer().addEventListener(ev, () => { st.userMoved = true; }, { passive: true }));
                 const tr = tripStatus();
@@ -2051,7 +2508,7 @@
             });
             document.body.classList.toggle('map-mode', tabName === 'mappa');
             window.scrollTo(0, 0);
-            if (tabName === 'mappa') openMapTab();
+            if (tabName === 'mappa') { openMapTab(); resumeGps(); } else { pauseGps(); }
         };
 
         window.filterDay = (day) => {
@@ -2138,6 +2595,7 @@
         window.openConfigModal = () => {
             const modal = document.getElementById('config-modal');
             document.getElementById('firebase-config-input').value = JSON.stringify(MANUAL_FIREBASE_CONFIG, null, 2);
+            renderHotelSettings();
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         };
