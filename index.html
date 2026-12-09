@@ -91,6 +91,9 @@
 
         <!-- SEZIONE 1: ITINERARIO -->
         <section id="view-itinerario" class="space-y-3">
+            <div id="local-banner" class="hidden flex items-start gap-2 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-3 py-2 text-xs">
+                <span class="flex-1">💾 <b>Modalità locale</b>: l'app non è collegata a Firebase, quindi le modifiche restano solo su questo telefono e non arrivano agli amici. Dettagli in ⚙️ Impostazioni.</span>
+            </div>
             <div id="ios-hint" class="hidden flex items-start gap-2 bg-blue-50 border border-blue-200 text-blue-900 rounded-xl px-3 py-2 text-xs">
                 <span class="flex-1">📲 Per installare l'app su iPhone: tocca <b>Condividi</b> (il quadrato con la freccia) e poi <b>Aggiungi alla schermata Home</b>.</span>
                 <button onclick="dismissIosHint()" class="text-blue-400 hover:text-blue-700 font-bold px-1" aria-label="Chiudi">✕</button>
@@ -481,6 +484,13 @@
                 </div>
                 <p class="text-[10px] text-slate-400">Viene salvato solo su questo telefono: ognuno può impostare il proprio.</p>
             </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                <p class="text-xs font-semibold text-slate-700">📋 Piano e dati</p>
+                <p id="config-sync" class="text-xs leading-relaxed"></p>
+                <button type="button" onclick="updatePlan()" class="w-full px-3 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition">🔄 Aggiorna il piano (mantiene le tue modifiche)</button>
+                <button type="button" id="undo-btn" onclick="undoReset()" class="hidden w-full px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl transition"></button>
+                <p class="text-[10px] text-slate-400 leading-snug">Foto, note, orari, prenotazioni e tappe aggiunte da voi non vengono toccati: arrivano solo le novità del piano.</p>
+            </div>
             <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-900 leading-relaxed">
                 <p class="font-semibold mb-0.5">📲 Installa l'app sul telefono</p>
                 <p><b>iPhone (Safari):</b> Condividi → Aggiungi alla schermata Home.<br>
@@ -491,8 +501,8 @@
                 <textarea id="firebase-config-input" rows="5" class="w-full font-mono text-xs rounded-xl border border-slate-300 p-3 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <button type="button" onclick="resetToDefaultData()" class="px-3 py-2 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-xl transition">
-                    Sostituisci con il piano Excel
+                <button type="button" onclick="resetToDefaultData()" class="px-3 py-2 text-[11px] font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-xl transition">
+                    ⚠️ Ripristina tutto (cancella le modifiche)
                 </button>
                 <div class="flex gap-2">
                     <button type="button" onclick="closeModal('config-modal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Chiudi</button>
@@ -530,10 +540,13 @@
         // =========================================================================
         // 2. DATI INIZIALI ESTRATTI DAL FILE EXCEL (Viaggio Bucarest 4-8 Gennaio)
         // =========================================================================
+        // Versione del piano. Ogni tappa/scheda del piano la porta con sé: se la modifichi dall'app la perde
+        // e da quel momento l'aggiornamento del piano non la tocca più.
+        const PLAN_REV = 1;
         const HOTEL = `Mercure Bucharest City Center, Strada George Enescu 15-17, București`;
         const act = (id, day, time, title, category, location, extra = {}) => ({
             id, day, time, title, category, cost: 0, location, notes: '', booked: false,
-            image: '', until: '', transport: '', kids: '', todo: '', alt: false, ...extra
+            image: '', until: '', transport: '', kids: '', todo: '', alt: false, rev: PLAN_REV, ...extra
         });
 
         const INITIAL_ITINERARY = [
@@ -749,7 +762,7 @@
             { id: 'i11', type: 'alert', title: 'Da prenotare', content: `Parlamento (se lo fai), tour Transilvania, Peleș/Bran, Therme, Caru' cu Bere, Excalibur.` },
             { id: 'i12', type: 'food', title: 'Dove mangiare', content: `• Caru' cu Bere – tradizionale, Str. Stavropoleos 5 (Mar 5/01 cena). Dal 1879, musica dal vivo. Prenotare.\n• Excalibur – a tema medievale, Str. Academiei 39-41 (Mar 5/01 pranzo). Prenotazione richiesta.\n• Gran Caffè Van Gogh – caffè e dolci, Str. Smârdan 9 (Mar 5/01 merenda; Ven 8/01 pranzo).\n• Luca (Covrigi Luca) – covrigi, strudel, pasticcini, Bd. Regina Elisabeta 16 (merende e spuntini). Molto economico.\n• Il Peccato – italiano, Str. Franceză 11 (Lun 4/01 cena).\n• Toro Old Town – italiano, Centro Storico (alternativa Lun 4/01 cena o Ven 8/01 pranzo).\n• Ciao Niki Vilacrosse – italiano nord Italia, Pasajul Vilacrosse (alternativa Lun 4/01 cena).\n• Centrale Pizza – pizza al taglio, Centro Storico (Mer 6/01 cena).\n• Stadio Park – italiano, parco Herăstrău (Gio 7/01 pranzo).\n• Hanu' lui Manuc – antico caravanserraglio, Str. Franceză (alternativa pranzo/cena; da vedere anche solo come tappa).\n\nDa assaggiare: sarmale, mici, ciorbă, mămăligă, papanași, cozonac, covrigi.\nVerificare sempre orari festivi.` },
             { id: 'i13', type: 'shop', title: 'Shopping: cosa comprare e dove', content: `• Țuică (acquavite di prugne): negozio souvenir di Caru' cu Bere; My Romanian Store (vicino all'Ateneo); supermercato.\n• Pălincă / vinars: come sopra; enoteche del Centro Storico.\n• Vini rumeni (Recaș, Cotnari, Murfatlar): enoteche e supermercati.\n• Tovaglie, tessuti tradizionali, camicie ricamate (ie): negozio del Museo del Contadino Rumeno.\n• Ceramiche (Horezu), icone su vetro, oggetti in legno: Museo del Contadino; My Romanian Store.\n• Libri illustrati, quaderni, regali di design: Cărturești Carusel (Str. Lipscani 55), anche per bambini.\n• Dolci artigianali: Lingurițe Dulci (Str. Lipscani 19).\n\nIn aeroporto: liquidi oltre 100 ml nel bagaglio da stiva o al duty free in busta sigillata.` }
-        ];
+        ].map(i => ({ ...i, rev: PLAN_REV }));
 
         const INITIAL_EXPENSES = [
             { id: 'e1', title: 'Volo A/R Italia - Bucarest', category: 'Voli', cost: 95, status: 'Pagato' },
@@ -1957,6 +1970,8 @@ out center;`;
         let db = null;
         let auth = null;
         let isCloudMode = false;
+        let lastSyncLabel = '';
+        let localReady = false;
         let useArtifactPath = false;
         let appId = 'default-app-id';
         let currentUser = null;
@@ -2009,6 +2024,7 @@ out center;`;
 
                     currentUser = auth.currentUser;
                     isCloudMode = true;
+                    document.getElementById('local-banner').classList.add('hidden');
                     updateConnectionUI(true, "Online • Condiviso");
                     setupFirestoreListeners();
                 } catch (err) {
@@ -2022,12 +2038,30 @@ out center;`;
             lucide.createIcons();
         }
 
+        const LOCAL_KEY = 'bucarest_local_v1';
+        function loadLocalSaved() {
+            try {
+                const d = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
+                if (d && Array.isArray(d.itinerary) && d.itinerary.length) return d;
+            } catch (e) {}
+            return null;
+        }
+        function persistLocal() {
+            if (isCloudMode || !localReady) return;
+            try {
+                localStorage.setItem(LOCAL_KEY, JSON.stringify({ itinerary: state.itinerary, info: state.info, expenses: state.expenses }));
+            } catch (e) {}
+        }
+
         function fallbackToLocal(label) {
             isCloudMode = false;
             updateConnectionUI(false, label);
-            state.itinerary = [...INITIAL_ITINERARY];
-            state.info = [...INITIAL_INFO];
-            state.expenses = [...INITIAL_EXPENSES];
+            const saved = loadLocalSaved();
+            state.itinerary = saved ? saved.itinerary : [...INITIAL_ITINERARY];
+            state.info = saved && Array.isArray(saved.info) && saved.info.length ? saved.info : [...INITIAL_INFO];
+            state.expenses = saved && Array.isArray(saved.expenses) ? saved.expenses : [...INITIAL_EXPENSES];
+            localReady = true;
+            document.getElementById('local-banner').classList.remove('hidden');
             renderAll();
         }
 
@@ -2035,6 +2069,7 @@ out center;`;
             const dot = document.getElementById('sync-dot');
             const text = document.getElementById('sync-text');
             text.textContent = label;
+            lastSyncLabel = label;
             document.getElementById('sync-status').title = label;
             if (online) {
                 dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-xs";
@@ -2080,6 +2115,7 @@ out center;`;
                 initializedCheck.inf = true;
                 state.info = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderInfo();
+                persistLocal();
             }, handlePermError);
 
             onSnapshot(getColRef('spese_bucarest'), async (snapshot) => {
@@ -2093,6 +2129,7 @@ out center;`;
                 initializedCheck.exp = true;
                 state.expenses = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderExpenses();
+                persistLocal();
                 renderBudgetTotals();
             }, handlePermError);
         }
@@ -2178,6 +2215,7 @@ out center;`;
                 if (idx >= 0) state.info[idx] = infoItem;
                 else state.info.push(infoItem);
                 renderInfo();
+                persistLocal();
             }
 
             closeModal('info-modal');
@@ -2191,6 +2229,7 @@ out center;`;
             } else {
                 state.info = state.info.filter(i => i.id !== id);
                 renderInfo();
+                persistLocal();
             }
             showToast("Scheda eliminata");
         };
@@ -2214,6 +2253,7 @@ out center;`;
                 if (idx >= 0) state.expenses[idx] = expItem;
                 else state.expenses.push(expItem);
                 renderExpenses();
+                persistLocal();
                 renderBudgetTotals();
             }
 
@@ -2228,6 +2268,7 @@ out center;`;
             } else {
                 state.expenses = state.expenses.filter(x => x.id !== id);
                 renderExpenses();
+                persistLocal();
                 renderBudgetTotals();
             }
             showToast("Voce di spesa rimossa");
@@ -2239,7 +2280,9 @@ out center;`;
         function renderAll() {
             renderItinerary();
             renderInfo();
+            persistLocal();
             renderExpenses();
+            persistLocal();
             renderBudgetTotals();
         }
 
@@ -2413,6 +2456,7 @@ out center;`;
             renderTodayCard();
             lastNextId = nextAct ? nextAct.id : null;
             if (state.currentTab === 'mappa' && mapState.map) refreshMap(false);
+            persistLocal();
         }
 
         function renderInfo() {
@@ -2596,6 +2640,7 @@ out center;`;
             const modal = document.getElementById('config-modal');
             document.getElementById('firebase-config-input').value = JSON.stringify(MANUAL_FIREBASE_CONFIG, null, 2);
             renderHotelSettings();
+            renderConfigStatus();
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         };
@@ -2617,9 +2662,92 @@ out center;`;
             }
         };
 
+        // ---- Aggiornamento del piano che rispetta le tue modifiche --------------------------------
+        const BACKUP_KEY = 'bucarest_backup_before_reset_v1';
+        const isCloudNow = () => isCloudMode && currentUser;
+
+        function saveBackup() {
+            try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ t: Date.now(), itinerary: state.itinerary, info: state.info })); } catch (e) {}
+        }
+        function loadBackup() {
+            try { return JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null'); } catch (e) { return null; }
+        }
+
+        function renderConfigStatus() {
+            const el = document.getElementById('config-sync');
+            if (el) {
+                el.innerHTML = isCloudMode
+                    ? '<span class="text-emerald-700 font-semibold">☁️ Sincronizzato con Firebase</span> <span class="text-slate-500">· le modifiche sono condivise con tutti</span>'
+                    : `<span class="text-amber-700 font-semibold">💾 Solo su questo telefono</span> <span class="text-slate-500">· ${escapeHtml(lastSyncLabel)}. Le modifiche non arrivano agli altri.</span>`;
+            }
+            const undo = document.getElementById('undo-btn');
+            const b = loadBackup();
+            if (undo) {
+                undo.classList.toggle('hidden', !b);
+                if (b) undo.textContent = `↩︎ Annulla l'ultimo ripristino (${new Date(b.t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})`;
+            }
+        }
+
+        function sameDoc(a, b) {
+            const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+            for (const k of keys) if (a[k] !== b[k]) return false;
+            return true;
+        }
+
+        // Regole: una voce con "rev" non e' mai stata modificata da voi -> si aggiorna se il piano e' piu' nuovo.
+        // Una voce senza "rev" (modificata dall'app, aggiunta da voi, o salvata da versioni vecchie) NON si tocca.
+        async function mergeCollection(coll, current, initial, isUserId, carry) {
+            const cur = new Map(current.map(x => [x.id, x]));
+            const planIds = new Set(initial.map(x => x.id));
+            const stats = { added: 0, updated: 0, kept: 0, removed: 0 };
+            const result = [];
+            for (const item of initial) {
+                const c = cur.get(item.id);
+                let next = item;
+                if (!c) {
+                    stats.added++;
+                } else if (!c.rev) {
+                    stats.kept++; result.push(c); continue;
+                } else if (c.rev >= item.rev) {
+                    result.push(c); continue;
+                } else {
+                    next = carry(c, item);
+                    stats.updated++;
+                }
+                if (isCloudNow()) await setDoc(getDocRef(coll, next.id), next);
+                result.push(next);
+            }
+            for (const c of current) {
+                if (planIds.has(c.id)) continue;
+                if (c.rev && !isUserId(c.id)) {                // voce del vecchio piano, mai toccata, non piu' nel piano
+                    stats.removed++;
+                    if (isCloudNow()) await deleteDoc(getDocRef(coll, c.id));
+                    continue;
+                }
+                result.push(c);
+            }
+            return { result, stats };
+        }
+
+        window.updatePlan = async () => {
+            if (!confirm("Aggiorno il piano con le novità. Le tue modifiche (foto, note, orari, tappe cambiate o aggiunte, prenotazioni) restano al loro posto. Continuare?")) return;
+            saveBackup();
+            const a = await mergeCollection('itinerario_bucarest', state.itinerary, INITIAL_ITINERARY, id => /^act_/.test(id),
+                (c, item) => ({ ...item, image: c.image || item.image || '', booked: !!(c.booked || item.booked) }));
+            const b = await mergeCollection('info_bucarest', state.info, INITIAL_INFO, id => /^info_/.test(id), (c, item) => ({ ...item }));
+            if (!isCloudNow()) { state.itinerary = a.result; state.info = b.result; renderAll(); }
+            const tot = k => a.stats[k] + b.stats[k];
+            renderConfigStatus();
+            closeModal('config-modal');
+            showToast(tot('added') + tot('updated') + tot('removed') === 0
+                ? `Piano già aggiornato: ${tot('kept')} tue modifiche al sicuro`
+                : `Piano aggiornato: ${tot('added')} nuove, ${tot('updated')} aggiornate, ${tot('kept')} tue modifiche mantenute`);
+        };
+
         window.resetToDefaultData = async () => {
-            if (!confirm("Tutte le tappe e le schede attuali (anche quelle aggiunte da voi) verranno SOSTITUITE con il piano iniziale dell'Excel. Le spese non cambiano. Continuare?")) return;
-            if (isCloudMode && currentUser) {
+            if (!confirm("ATTENZIONE: tutte le tappe e le schede tornano al piano originale. Le TUE MODIFICHE (foto, note, tappe aggiunte) vengono CANCELLATE per tutti. Se vuoi solo le novità usa «Aggiorna il piano». Continuare comunque?")) return;
+            saveBackup();
+            if (isCloudNow()) {
                 const keepIt = new Set(INITIAL_ITINERARY.map(i => i.id));
                 const keepInfo = new Set(INITIAL_INFO.map(i => i.id));
                 for (const a of [...state.itinerary]) {
@@ -2635,8 +2763,30 @@ out center;`;
                 state.info = [...INITIAL_INFO];
                 renderAll();
             }
+            renderConfigStatus();
             closeModal('config-modal');
-            showToast("Piano iniziale caricato!");
+            showToast("Piano originale caricato (puoi annullare da Impostazioni)");
+        };
+
+        window.undoReset = async () => {
+            const b = loadBackup();
+            if (!b) return;
+            if (!confirm("Ripristino le tappe e le schede com'erano prima dell'ultimo ripristino/aggiornamento?")) return;
+            if (isCloudNow()) {
+                const keepIt = new Set(b.itinerary.map(i => i.id));
+                const keepInfo = new Set(b.info.map(i => i.id));
+                for (const a of [...state.itinerary]) if (!keepIt.has(a.id)) await deleteDoc(getDocRef('itinerario_bucarest', a.id));
+                for (const i of [...state.info]) if (!keepInfo.has(i.id)) await deleteDoc(getDocRef('info_bucarest', i.id));
+                for (const item of b.itinerary) await setDoc(getDocRef('itinerario_bucarest', item.id), item);
+                for (const info of b.info) await setDoc(getDocRef('info_bucarest', info.id), info);
+            } else {
+                state.itinerary = b.itinerary; state.info = b.info;
+                renderAll();
+            }
+            try { localStorage.removeItem(BACKUP_KEY); } catch (e) {}
+            renderConfigStatus();
+            closeModal('config-modal');
+            showToast("Dati ripristinati come prima");
         };
 
         function showToast(msg) {
