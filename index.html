@@ -35,6 +35,27 @@
         body.map-mode main { min-height: 0; padding-top: .5rem; padding-bottom: 4.5rem; display: flex; flex-direction: column; }
         body.map-mode #view-mappa { flex: 1 1 auto; min-height: 0; }
         #map-slider { height: 24px; }
+        .map-tool { width: 36px; height: 36px; border-radius: 12px; background: rgba(255,255,255,.96); box-shadow: 0 1px 5px rgba(0,0,0,.3);
+                    font-size: 17px; line-height: 1; display: flex; align-items: center; justify-content: center; border: 2px solid transparent; }
+        .map-tool.on { border-color: #2563eb; background: #dbeafe; }
+        /* Schermo intero: la mappa copre tutto, i comandi restano in sovraimpressione */
+        #panel-toggle { display: none; }
+        #view-mappa.fs { position: fixed; inset: 0; z-index: 40; background: #e2e8f0; gap: 0; }
+        #view-mappa.fs .map-wrap { border-radius: 0; border: 0; min-height: 0; }
+        #view-mappa.fs .map-legend { display: none; }
+        #view-mappa.fs #map-tools { top: calc(8px + env(safe-area-inset-top)); }
+        #view-mappa.fs .leaflet-top { top: env(safe-area-inset-top); }
+        #view-mappa.fs #map-day-pills { position: absolute; z-index: 20; left: 54px; right: 56px; top: calc(8px + env(safe-area-inset-top)); gap: 4px; }
+        #view-mappa.fs #map-day-pills button { box-shadow: 0 1px 4px rgba(0,0,0,.28); }
+        #view-mappa.fs #map-geo-status { position: absolute; z-index: 20; left: 54px; top: calc(56px + env(safe-area-inset-top));
+                                         background: rgba(255,255,255,.92); padding: 2px 8px; border-radius: 9999px; }
+        #view-mappa.fs #map-unplaced { display: none; }
+        #view-mappa.fs #map-panel { position: absolute; z-index: 20; left: 8px; right: 8px; bottom: calc(24px + env(safe-area-inset-bottom));
+                                    background: rgba(255,255,255,.94); backdrop-filter: blur(6px); }
+        #view-mappa.fs #map-ticks { display: none; }
+        #view-mappa.fs #map-active { min-height: 0; }
+        #view-mappa.fs #panel-toggle { display: flex; }
+        #view-mappa.fs.panel-min .panel-extra { display: none; }
         .metro-label { background: rgba(255,255,255,.88); border: 0; box-shadow: none; color: #0f172a;
                        font-size: 10px; font-weight: 600; padding: 1px 4px; border-radius: 4px; }
         .metro-label:before { display: none; }
@@ -175,24 +196,24 @@
             <p id="map-geo-status" class="text-[11px] text-slate-500 empty:hidden"></p>
             <div id="map-unplaced" class="empty:hidden"></div>
 
-            <div class="relative flex-1 min-h-[200px] rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="map-wrap relative flex-1 min-h-[200px] rounded-2xl border border-slate-200 overflow-hidden">
                 <div id="map-canvas" class="isolate absolute inset-0"></div>
                 <div id="map-unavailable" class="hidden absolute inset-0 z-10 bg-amber-50 text-amber-800 text-sm p-4">
                     La mappa non è disponibile (serve una connessione internet per caricarla). Riprova più tardi.
                 </div>
-                <div class="absolute top-2 right-2 z-10 bg-white/95 rounded-xl shadow px-2.5 py-1.5 text-xs space-y-1 max-w-[11rem]">
-                    <label class="flex items-center gap-1.5 cursor-pointer select-none font-semibold text-slate-700">
-                        <input type="checkbox" id="metro-toggle" onchange="toggleMetro(this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-600">
-                        🚇 Metropolitana
-                    </label>
-                    <div id="metro-legend" class="hidden flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-semibold text-slate-600"></div>
-                    <p id="metro-status" class="hidden text-[10px] text-slate-500 leading-tight"></p>
-                    <div class="flex items-center gap-1.5">
-                        <button id="gps-btn" onclick="toggleGps()" class="flex-1 rounded-lg border text-[11px] font-semibold px-2 py-1 transition bg-white border-slate-300 text-slate-700">📍 Io</button>
-                        <button onclick="mapGoHotel()" class="flex-1 rounded-lg border border-violet-300 bg-violet-50 text-violet-700 text-[11px] font-semibold px-2 py-1 transition">🏨 Hotel</button>
+                <div id="map-tools" class="absolute top-2 right-2 z-10 flex items-start gap-1.5">
+                    <div id="metro-info" class="hidden flex-col items-end gap-1 bg-white/95 rounded-xl shadow px-2 py-1 text-[10px] max-w-[9rem]">
+                        <div id="metro-legend" class="hidden flex-wrap justify-end gap-x-2 gap-y-0.5 font-semibold text-slate-600"></div>
+                        <p id="metro-status" class="hidden text-slate-500 leading-tight text-right"></p>
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <button id="metro-toggle" onclick="toggleMetroBtn()" title="Metropolitana (linee e fermate)" class="map-tool">🚇</button>
+                        <button id="gps-btn" onclick="toggleGps()" title="La mia posizione" class="map-tool">📍</button>
+                        <button onclick="mapGoHotel()" title="Vai all'hotel" class="map-tool">🏨</button>
+                        <button id="fs-btn" onclick="toggleMapFullscreen()" title="Schermo intero" class="map-tool">⛶</button>
                     </div>
                 </div>
-                <div class="absolute bottom-2 left-2 z-10 bg-white/90 rounded-lg px-2 py-1 text-[10px] text-slate-600 flex items-center gap-2 shadow">
+                <div class="map-legend absolute bottom-2 left-2 z-10 bg-white/90 rounded-lg px-2 py-1 text-[10px] text-slate-600 flex items-center gap-2 shadow">
                     <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-blue-600"></span>Programma</span>
                     <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-orange-500"></span>Alternative</span>
                     <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-slate-300 ring-2 ring-amber-300"></span>Attiva</span>
@@ -200,7 +221,7 @@
             </div>
 
             <!-- Barra temporale -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-2 space-y-1">
+            <div id="map-panel" class="bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-2 space-y-1">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-baseline gap-2">
                         <span id="map-time-label" class="text-xl font-bold text-slate-800 tabular-nums leading-none">--:--</span>
@@ -212,14 +233,15 @@
                             <input type="checkbox" id="map-filter-on" checked onchange="mapToggleFilter(this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-600">
                             Evidenzia
                         </label>
+                        <button id="panel-toggle" onclick="toggleMapPanel()" title="Riduci / espandi la barra" class="w-7 h-7 items-center justify-center rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">▾</button>
                     </div>
                 </div>
                 <div>
-                    <div id="map-gantt" class="relative h-5 mx-2"></div>
+                    <div id="map-gantt" class="panel-extra relative h-5 mx-2"></div>
                     <input type="range" id="map-slider" min="480" max="1320" step="15" value="480" oninput="mapSetTime(this.value)" class="w-full accent-blue-600">
                     <div id="map-ticks" class="relative h-3 mx-2 text-[10px] text-slate-400"></div>
                 </div>
-                <div id="map-active" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-h-[28px]"></div>
+                <div id="map-active" class="panel-extra flex items-center gap-1.5 overflow-x-auto no-scrollbar min-h-[28px]"></div>
             </div>
         </section>
 
@@ -1557,7 +1579,29 @@ out center;`;
             if (!el) return;
             el.textContent = text || '';
             el.classList.toggle('hidden', !text);
+            updateMetroInfo();
         }
+
+        // Mostra la legenda (linee) o il messaggio di stato solo quando servono
+        function updateMetroInfo() {
+            const info = document.getElementById('metro-info');
+            const legend = document.getElementById('metro-legend');
+            const status = document.getElementById('metro-status');
+            if (!info || !legend || !status) return;
+            const showLegend = !!(metroState.on && metroState.data);
+            legend.classList.toggle('hidden', !showLegend);
+            legend.classList.toggle('flex', showLegend);
+            const show = showLegend || !status.classList.contains('hidden');
+            info.classList.toggle('hidden', !show);
+            info.classList.toggle('flex', show);
+        }
+
+        function setMetroButton(on) {
+            const b = document.getElementById('metro-toggle');
+            if (b) b.className = 'map-tool' + (on ? ' on' : '');
+        }
+
+        window.toggleMetroBtn = () => toggleMetro(!metroState.on);
 
         function updateMetroLabels() {
             const st = mapState;
@@ -1599,9 +1643,8 @@ out center;`;
         window.toggleMetro = async (on) => {
             const st = mapState;
             metroState.on = !!on;
+            setMetroButton(metroState.on);
             try { localStorage.setItem('metro_on', on ? '1' : '0'); } catch (e) {}
-            const legend = document.getElementById('metro-legend');
-            if (legend) { legend.classList.toggle('hidden', !on); legend.classList.toggle('flex', !!on); }
             if (!on) {
                 if (metroState.layer && st.map) st.map.removeLayer(metroState.layer);
                 setMetroStatus('');
@@ -1614,10 +1657,10 @@ out center;`;
             }
             if (!metroState.on) return;                    // spento mentre caricava
             if (!metroState.data) {
-                setMetroStatus('Metro non disponibile ora, riprova più tardi.');
-                document.getElementById('metro-toggle').checked = false;
                 metroState.on = false;
-                if (legend) { legend.classList.add('hidden'); legend.classList.remove('flex'); }
+                setMetroButton(false);
+                setMetroStatus('Metro non disponibile ora, riprova più tardi.');
+                setTimeout(() => setMetroStatus(''), 6000);
                 return;
             }
             renderMetro();
@@ -1632,10 +1675,7 @@ out center;`;
             st.map.on('zoomend', updateMetroLabels);
             let wasOn = false;
             try { wasOn = localStorage.getItem('metro_on') === '1'; } catch (e) {}
-            if (wasOn) {
-                document.getElementById('metro-toggle').checked = true;
-                toggleMetro(true);
-            }
+            if (wasOn) toggleMetro(true);
         }
 
         // =========================================================================
@@ -1782,9 +1822,9 @@ out center;`;
             const b = document.getElementById('gps-btn');
             if (!b) return;
             const on = gpsState.wanted;
-            b.textContent = on ? (gpsState.last ? '📍 Io ✓' : '📍 Cerco…') : '📍 Io';
-            b.className = 'flex-1 rounded-lg border text-[11px] font-semibold px-2 py-1 transition '
-                + (on ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-300 text-slate-700');
+            b.textContent = on && !gpsState.last ? '⏳' : '📍';
+            b.className = 'map-tool' + (on ? ' on' : '');
+            b.title = on ? 'Posizione attiva (tocca per spegnere)' : 'La mia posizione';
         }
 
         function meHtml(ll, acc) {
@@ -1870,6 +1910,38 @@ out center;`;
             updateGpsButton();
             startGpsWatch();
         };
+
+        // ---- Schermo intero della mappa ----------------------------------------------------------
+        function updatePanelToggle() {
+            const b = document.getElementById('panel-toggle');
+            const sec = document.getElementById('view-mappa');
+            if (b && sec) b.textContent = sec.classList.contains('panel-min') ? '▴' : '▾';
+        }
+
+        window.toggleMapFullscreen = (force) => {
+            const sec = document.getElementById('view-mappa');
+            if (!sec) return;
+            const on = force !== undefined ? !!force : !sec.classList.contains('fs');
+            sec.classList.toggle('fs', on);
+            document.body.classList.toggle('map-fs', on);
+            let min = false;
+            try { min = localStorage.getItem('map_panel_min') === '1'; } catch (e) {}
+            sec.classList.toggle('panel-min', on && min);
+            const b = document.getElementById('fs-btn');
+            if (b) { b.textContent = on ? '✕' : '⛶'; b.title = on ? 'Esci da schermo intero' : 'Schermo intero'; }
+            updatePanelToggle();
+            setTimeout(() => { if (mapState.map) mapState.map.invalidateSize(); }, 80);
+        };
+
+        window.toggleMapPanel = () => {
+            const sec = document.getElementById('view-mappa');
+            const min = !sec.classList.contains('panel-min');
+            sec.classList.toggle('panel-min', min);
+            try { localStorage.setItem('map_panel_min', min ? '1' : '0'); } catch (e) {}
+            updatePanelToggle();
+        };
+
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleMapFullscreen(false); });
 
         window.mapFocus = (id) => {
             const st = mapState;
@@ -2552,7 +2624,7 @@ out center;`;
             });
             document.body.classList.toggle('map-mode', tabName === 'mappa');
             window.scrollTo(0, 0);
-            if (tabName === 'mappa') { openMapTab(); resumeGps(); } else { pauseGps(); }
+            if (tabName === 'mappa') { openMapTab(); resumeGps(); } else { pauseGps(); toggleMapFullscreen(false); }
         };
 
         window.filterDay = (day) => {
