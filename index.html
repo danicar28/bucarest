@@ -1628,7 +1628,10 @@ out center;`;
                 const chips = s.lines.map(r => `<span style="display:inline-block;background:${colorOf(r)};color:#fff;font-weight:700;font-size:11px;border-radius:9999px;padding:1px 7px;margin-right:3px">${escapeHtml(r)}</span>`).join('');
                 const m = L.circleMarker([s.lat, s.lon], { pane: 'metroStations', radius: 5.5, color: '#0f172a', weight: 2, fillColor: '#ffffff', fillOpacity: 1 });
                 m.bindTooltip(escapeHtml(s.name), { permanent: true, direction: 'right', offset: [7, 0], className: 'metro-label' });
-                m.bindPopup(`<div style="font-weight:700;font-size:13px">🚇 ${escapeHtml(s.name)}</div>${chips ? `<div style="margin-top:4px">${chips}</div>` : ''}`);
+                const navLink = (mode, label) => `<a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}&travelmode=${mode}" target="_blank" rel="noopener" style="display:inline-block;margin-right:10px;font-size:12px;font-weight:600;color:#2563eb;text-decoration:none">${label}</a>`;
+                m.bindPopup(`<div style="min-width:170px"><div style="font-weight:700;font-size:13px">🚇 ${escapeHtml(s.name)}</div>${chips ? `<div style="margin-top:4px">${chips}</div>` : ''}
+                    <div style="margin-top:8px;font-size:11px;color:#64748b">Indicazioni su Google Maps:</div>
+                    <div style="margin-top:2px">${navLink('walking', '🚶 A piedi')}${navLink('transit', '🚌 Mezzi')}${navLink('driving', '🚕 Auto')}</div></div>`);
                 m.addTo(layer);
             });
 
