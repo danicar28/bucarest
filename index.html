@@ -2567,6 +2567,63 @@ out center;`;
             showToast(updated.booked ? "Segnato come prenotato!" : "Segnato da prenotare");
         };
 
+        // Modifica rapida dell'orario dalla scheda itinerario (senza aprire "Modifica")
+        window.editActTime = (id) => {
+            const item = state.itinerary.find(a => a.id === id);
+            if (!item) return;
+            const old = document.getElementById('quick-time-dlg');
+            if (old) old.remove();
+            const dlg = document.createElement('div');
+            dlg.id = 'quick-time-dlg';
+            dlg.className = 'fixed inset-0 z-[100] bg-black/40 flex items-end sm:items-center justify-center p-3';
+            dlg.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-xl w-full max-w-xs p-4 space-y-3" style="margin-bottom:env(safe-area-inset-bottom)">
+                    <p class="text-sm font-bold text-slate-800 leading-snug line-clamp-2">${escapeHtml(item.title)}</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="text-xs font-semibold text-slate-600">Inizio
+                            <input type="time" id="qt-start" value="${escapeHtml(item.time || '')}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </label>
+                        <label class="text-xs font-semibold text-slate-600">Fine (facoltativa)
+                            <input type="time" id="qt-end" value="${escapeHtml(item.until || '')}" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </label>
+                    </div>
+                    <div class="flex gap-2 justify-end">
+                        <button type="button" id="qt-cancel" class="px-3 py-2 text-sm rounded-xl bg-slate-100 text-slate-700 font-semibold">Annulla</button>
+                        <button type="button" id="qt-save" class="px-3 py-2 text-sm rounded-xl bg-blue-600 text-white font-semibold">Salva</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(dlg);
+            const close = () => { dlg.remove(); document.removeEventListener('keydown', onKey); };
+            const save = async () => {
+                const time = document.getElementById('qt-start').value;
+                const until = document.getElementById('qt-end').value;
+                if (!time) { showToast("Inserisci l'ora di inizio"); return; }
+                if (until && until <= time) { showToast("L'ora di fine deve essere dopo l'inizio"); return; }
+                if (time === item.time && until === (item.until || '')) { close(); return; }
+                // come nel modulo "Modifica": la voce toccata dall'utente non viene più sovrascritta dagli aggiornamenti del piano
+                const updated = { ...item, time, until };
+                delete updated.rev;
+                close();
+                if (isCloudMode && currentUser) {
+                    await setDoc(getDocRef('itinerario_bucarest', id), updated);
+                } else {
+                    const idx = state.itinerary.findIndex(a => a.id === id);
+                    if (idx >= 0) state.itinerary[idx] = updated;
+                    renderAll();
+                }
+                showToast('Orario aggiornato');
+            };
+            const onKey = (e) => {
+                if (e.key === 'Escape') close();
+                else if (e.key === 'Enter') save();
+            };
+            document.addEventListener('keydown', onKey);
+            dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
+            document.getElementById('qt-cancel').addEventListener('click', close);
+            document.getElementById('qt-save').addEventListener('click', save);
+            document.getElementById('qt-start').focus();
+        };
+
         window.deleteActivity = async (id) => {
             if (!confirm('Eliminare questa tappa?')) return;
             if (isCloudMode && currentUser) {
@@ -2786,7 +2843,7 @@ out center;`;
                             return `
                             <div class="${isNext ? 'bg-amber-50 ring-2 ring-inset ring-amber-300' : ''} ${isPast ? 'opacity-60' : ''} ${act.alt ? 'border-l-4 border-dashed border-slate-300 bg-slate-50/70' : ''}">
                                 <button type="button" id="act-head-${act.id}" onclick="toggleAct('${act.id}')" aria-expanded="${open}" class="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-slate-50/80 transition">
-                                    <span class="w-12 shrink-0 text-center bg-blue-50 text-blue-800 font-bold text-xs py-1 rounded-lg border border-blue-100 leading-tight">${escapeHtml(act.time)}${act.until ? `<span class="block font-medium text-[10px] text-blue-500">–${escapeHtml(act.until)}</span>` : ''}</span>
+                                    <span onclick="event.stopPropagation(); editActTime('${act.id}')" title="Tocca per modificare l'orario" class="w-12 shrink-0 text-center bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-blue-800 font-bold text-xs py-1 rounded-lg border border-blue-100 leading-tight cursor-pointer">${escapeHtml(act.time)}${act.until ? `<span class="block font-medium text-[10px] text-blue-500">–${escapeHtml(act.until)}</span>` : ''}</span>
                                     <span class="min-w-0 flex-1">
                                         <span class="block text-sm font-semibold text-slate-800 leading-snug line-clamp-2">${escapeHtml(act.title)}</span>
                                         <span class="flex flex-wrap items-center gap-1 mt-0.5">
