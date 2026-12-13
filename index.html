@@ -35,6 +35,8 @@
         body.map-mode main { min-height: 0; padding-top: .5rem; padding-bottom: 4.5rem; display: flex; flex-direction: column; }
         body.map-mode #view-mappa { flex: 1 1 auto; min-height: 0; }
         #map-slider { height: 24px; }
+        #exp-pp[data-mode="split"] .pp-only { display: none; }
+        #exp-pp[data-mode="pp"] .split-only { display: none; }
         .map-tool { width: 36px; height: 36px; border-radius: 12px; background: rgba(255,255,255,.96); box-shadow: 0 1px 5px rgba(0,0,0,.3);
                     font-size: 17px; line-height: 1; display: flex; align-items: center; justify-content: center; border: 2px solid transparent; }
         .map-tool.on { border-color: #2563eb; background: #dbeafe; }
@@ -173,7 +175,7 @@
                     <p id="total-extra-cost" class="text-2xl font-bold text-slate-800 mt-1">€ 0.00</p>
                 </div>
                 <div class="bg-gradient-to-br from-blue-600 to-indigo-700 p-4 rounded-2xl text-white shadow-md">
-                    <p class="text-xs font-medium text-blue-100 uppercase">Stima Totale a Persona</p>
+                    <p class="text-xs font-medium text-blue-100 uppercase">Stima Totale</p>
                     <p id="grand-total-cost" class="text-2xl font-bold mt-1">€ 0.00</p>
                 </div>
             </div>
@@ -348,7 +350,7 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">🧭 Tappe del percorso (tour guidato)</label>
                     <textarea id="act-substops" rows="4" placeholder="Una tappa per riga, ad esempio:&#10;10:00 Piața Revoluției&#10;Ateneul Român | Strada Benjamin Franklin 1-3&#10;Palazzo CEC" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
-                    <p class="text-[11px] text-slate-400 mt-1">Facoltativo. Orario all'inizio della riga e indirizzo dopo il simbolo | (senza indirizzo cerco il nome a Bucarest). Compaiono sulla mappa e nel percorso su Maps.</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Facoltativo. Orario all'inizio della riga e indirizzo dopo il simbolo | (senza indirizzo cerco il nome a Bucarest). Per un pin preciso dopo il | puoi scrivere le coordinate (es. 44.4268, 26.1025) o incollare un link lungo di Google Maps; in alternativa tocca «Correggi posizione» sul pin. Compaiono sulla mappa e nel percorso su Maps.</p>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">🚕 Spostamenti (metro / bus / taxi)</label>
@@ -441,10 +443,48 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Importo a persona (€)</label>
-                        <input type="number" step="any" inputmode="decimal" min="0" required id="exp-cost" placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Importo totale (€)</label>
+                        <input type="number" step="any" inputmode="decimal" min="0" required id="exp-cost" oninput="recalcExpenseTotal()" placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                     </div>
                 </div>
+                <details id="exp-pp" data-mode="pp" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    <summary class="text-xs font-semibold text-slate-700 cursor-pointer select-none">👨‍👩‍👧 Prezzo a persona <span class="font-normal text-slate-400">(opzionale)</span></summary>
+                    <div class="pt-3 space-y-3">
+                        <div class="grid grid-cols-2 gap-1 bg-slate-200/70 rounded-lg p-0.5">
+                            <button type="button" id="exp-mode-pp" onclick="setExpenseMode('pp')" class="py-1.5 rounded-md text-[11px] font-semibold transition bg-white text-blue-700 shadow-sm">Prezzo → totale</button>
+                            <button type="button" id="exp-mode-split" onclick="setExpenseMode('split')" class="py-1.5 rounded-md text-[11px] font-semibold transition text-slate-600">Totale → a persona</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Adulti (quanti)</label>
+                                <input type="number" min="0" step="1" inputmode="numeric" id="exp-n-adults" oninput="recalcExpenseTotal()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Bambini (quanti)</label>
+                                <input type="number" min="0" step="1" inputmode="numeric" id="exp-n-kids" oninput="recalcExpenseTotal()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+                        <div class="pp-only grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Prezzo per adulto (€)</label>
+                                <input type="number" min="0" step="any" inputmode="decimal" id="exp-p-adult" oninput="recalcExpenseTotal()" placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Prezzo per bambino (€)</label>
+                                <input type="number" min="0" step="any" inputmode="decimal" id="exp-p-kid" oninput="recalcExpenseTotal()" placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+                        <div class="split-only space-y-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Un bambino paga (% di un adulto)</label>
+                                <input type="number" min="0" max="100" step="1" inputmode="numeric" id="exp-kid-pct" value="100" oninput="recalcExpenseTotal()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div id="exp-split-result" class="rounded-xl bg-blue-50 border border-blue-100 px-3 py-2 text-sm font-bold text-blue-900"></div>
+                        </div>
+                        <p id="exp-pp-note" class="text-[11px] text-slate-500 leading-snug"></p>
+                    </div>
+                </details>
+
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Stato Pagamento</label>
                     <select id="exp-status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
@@ -847,7 +887,29 @@
             return safeUrl(loc) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`;
         }
         function withCity(loc) {
+            if (parseLatLng(loc) && !safeUrl(loc)) return String(loc).trim();
             return /bucure|bucharest|romania|românia/i.test(loc) ? loc : `${loc}, Bucharest, Romania`;
+        }
+        // Coordinate scritte a mano ("44.4268, 26.1025") o contenute in un link lungo di Google Maps
+        function parseLatLng(str) {
+            str = String(str || '').trim();
+            if (!str) return null;
+            let m = str.match(/^(-?\d{1,2}\.\d+)\s*[,;]\s*(-?\d{1,3}\.\d+)$/);
+            if (!m && /^https?:\/\//i.test(str)) {
+                let u = str;
+                try { u = decodeURIComponent(str); } catch (e) {}
+                m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)
+                    || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)
+                    || u.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/i);
+            }
+            if (!m) return null;
+            const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+            return (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) ? [lat, lng] : null;
+        }
+        // Se la tappa contiene coordinate, a Google Maps le passo come "lat,lng" (preciso al metro)
+        function queryForGoogle(q) {
+            const ll = parseLatLng(q);
+            return ll ? ll.join(',') : q;
         }
         function timeToMin(t) {
             const [h, m] = (t || '00:00').split(':').map(Number);
@@ -909,7 +971,7 @@
         function subStopsHtml(act) {
             const subs = parseSubStops(act.substops);
             if (!subs.length) return '';
-            const stops = subs.map(subQuery).filter(q => q && !safeUrl(q));
+            const stops = subs.map(x => queryForGoogle(subQuery(x))).filter(q => q && !safeUrl(q));
             const walk = stops.length >= 2
                 ? `<a href="${escapeHtml(routeUrl(stops, 'walking'))}" target="_blank" rel="noopener" class="inline-block text-[11px] font-semibold text-blue-600 hover:underline">🚶 Percorso a piedi su Maps</a>` : '';
             return `
@@ -933,6 +995,7 @@
         function dayRouteStops(day) {
             const stops = [];
             const add = (loc) => {
+                loc = queryForGoogle(loc);
                 if (!loc || safeUrl(loc)) return;
                 if (stops.length && stops[stops.length - 1].toLowerCase() === loc.toLowerCase()) return;
                 stops.push(loc);
@@ -1214,9 +1277,28 @@
         };
 
         const mapState = { map: null, layer: null, day: null, minutes: 0, filterOn: true, minT: 480, maxT: 1320, stops: [], markers: [], userMoved: false };
+        // Cache v2: dalla v1 tengo solo gli indirizzi con numero civico; i nomi senza indirizzo
+        // (es. "Pasajul Victoria") vengono ricontrollati con la nuova ricerca più rigorosa.
         const geoCache = (() => {
-            try { return JSON.parse(localStorage.getItem('geo_cache_v1') || '{}'); } catch (e) { return {}; }
+            try {
+                let c = JSON.parse(localStorage.getItem('geo_cache_v2') || 'null');
+                if (!c) {
+                    const old = JSON.parse(localStorage.getItem('geo_cache_v1') || '{}');
+                    c = {};
+                    Object.keys(old).forEach(k => { if (/\d/.test(k)) c[k] = old[k]; });
+                }
+                return c;
+            } catch (e) { return {}; }
         })();
+        // Posizioni scelte a mano dall'utente (hanno sempre la precedenza)
+        const geoManual = (() => {
+            try { return JSON.parse(localStorage.getItem('geo_manual_v1') || '{}'); } catch (e) { return {}; }
+        })();
+        const geoSuggest = {};
+        const placeRegistry = [];
+        function saveGeoManual() {
+            try { localStorage.setItem('geo_manual_v1', JSON.stringify(geoManual)); } catch (e) {}
+        }
         const geoMiss = {};
         const geoQueued = {};
         let geoQueue = [];
@@ -1225,13 +1307,17 @@
         const fmtMin = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
         const sleep = ms => new Promise(r => setTimeout(r, ms));
         function saveGeoCache() {
-            try { localStorage.setItem('geo_cache_v1', JSON.stringify(geoCache)); } catch (e) {}
+            try { localStorage.setItem('geo_cache_v2', JSON.stringify(geoCache)); } catch (e) {}
         }
 
         function coordsFor(act) {
             if (typeof act.lat === 'number' && typeof act.lng === 'number') return [act.lat, act.lng];
             const loc = (act.location || '').trim();
-            if (!loc || safeUrl(loc)) return null;
+            if (!loc) return null;
+            if (geoManual[loc]) return geoManual[loc];
+            const ll = parseLatLng(loc);
+            if (ll) return ll;
+            if (safeUrl(loc)) return null;
             return SEED_COORDS[loc] || geoCache[loc] || null;
         }
 
@@ -1248,13 +1334,69 @@
             return [...new Set(out)];
         }
 
-        async function geocodeQuery(q, anywhere) {
-            const p = new URLSearchParams({ format: 'jsonv2', limit: '1', countrycodes: 'ro', 'accept-language': 'it', q });
+        const normGeo = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+        // Il nome cercato deve comparire per intero (parole intere) nel nome del risultato:
+        // "pasajul victoria" NON combacia con "pasajul victoriei".
+        function geoIsExact(wanted, names) {
+            if (!wanted) return true;
+            const re = new RegExp('(^| )' + wanted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( |$)');
+            return names.some(n => { n = normGeo(n); return n === wanted || re.test(n); });
+        }
+
+        async function geocodeCandidates(q, anywhere) {
+            const p = new URLSearchParams({ format: 'jsonv2', limit: '8', countrycodes: 'ro', 'accept-language': 'it', q });
             if (!anywhere) { p.set('viewbox', '25.90,44.62,26.35,44.30'); p.set('bounded', '1'); }
             const res = await fetch('https://nominatim.openstreetmap.org/search?' + p.toString());
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
-            return data && data[0] ? [parseFloat(data[0].lat), parseFloat(data[0].lon)] : null;
+            return (data || []).map(d => ({
+                label: d.display_name || '',
+                names: [d.name, (d.display_name || '').split(',')[0]],
+                lat: parseFloat(d.lat), lng: parseFloat(d.lon)
+            }));
+        }
+
+        // Seconda fonte (Photon, sempre dati OSM ma con ricerca più tollerante sui nomi)
+        async function photonCandidates(q, anywhere) {
+            const p = new URLSearchParams({ q, limit: '8', lat: '44.4268', lon: '26.1025' });
+            if (!anywhere) p.set('bbox', '25.90,44.30,26.35,44.62');
+            const res = await fetch('https://photon.komoot.io/api/?' + p.toString());
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            return ((data && data.features) || [])
+                .filter(f => f.properties && f.geometry && (!f.properties.countrycode || f.properties.countrycode === 'RO'))
+                .map(f => {
+                    const pr = f.properties;
+                    return {
+                        label: [pr.name, pr.street, pr.city].filter(Boolean).join(', '),
+                        names: [pr.name],
+                        lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0]
+                    };
+                });
+        }
+
+        async function resolveLoc(job) {
+            const strict = !/\d/.test(job.loc);          // solo nome, senza indirizzo: serve un nome identico
+            const wanted = normGeo(job.loc.split(',')[0]);
+            const accept = c => !strict || geoIsExact(wanted, c.names);
+            let suggest = null;
+            for (const q of geoCandidates(job.loc)) {
+                let list = [];
+                try { list = await geocodeCandidates(q, job.anywhere); } catch (e) { list = []; }
+                await sleep(1100);
+                const ok = list.find(accept);
+                if (ok) return { found: [ok.lat, ok.lng] };
+                if (!suggest && list[0]) suggest = list[0];
+            }
+            try {
+                const list = await photonCandidates(job.loc.split(',')[0], job.anywhere);
+                await sleep(500);
+                const ok = list.find(accept);
+                if (ok) return { found: [ok.lat, ok.lng] };
+                if (!suggest && list[0]) suggest = list[0];
+            } catch (e) {}
+            return { found: null, suggest: strict ? suggest : null };
         }
 
         async function runGeoQueue() {
@@ -1262,20 +1404,55 @@
             geoRunning = true;
             while (geoQueue.length) {
                 const job = geoQueue.shift();
-                if (geoCache[job.loc] || SEED_COORDS[job.loc]) continue;
-                let found = null;
-                for (const q of geoCandidates(job.loc)) {
-                    try { found = await geocodeQuery(q, job.anywhere); } catch (e) { found = null; }
-                    await sleep(1100);
-                    if (found) break;
-                }
-                if (found) { geoCache[job.loc] = found; saveGeoCache(); } else { geoMiss[job.loc] = true; }
+                if (geoManual[job.loc] || geoCache[job.loc] || SEED_COORDS[job.loc]) continue;
+                const r = await resolveLoc(job);
+                if (r.found) { geoCache[job.loc] = r.found; saveGeoCache(); delete geoSuggest[job.loc]; }
+                else { geoMiss[job.loc] = true; if (r.suggest) geoSuggest[job.loc] = r.suggest; }
                 updateGeoStatus();
                 if (state.currentTab === 'mappa') refreshMap(false);
             }
             geoRunning = false;
             updateGeoStatus();
         }
+
+        // ---- Correzione manuale della posizione ------------------------------------------------
+        function placeIdx(loc) {
+            let i = placeRegistry.indexOf(loc);
+            if (i < 0) { placeRegistry.push(loc); i = placeRegistry.length - 1; }
+            return i;
+        }
+        function placeBtnHtml(loc) {
+            loc = (loc || '').trim();
+            if (!loc) return '';
+            const i = placeIdx(loc);
+            const has = !!geoManual[loc];
+            return `<div style="margin-top:3px"><a href="#" onclick="mapPlace(${i});return false" style="font-size:12px;color:#2563eb">📌 ${has ? 'Sposta il pin' : 'Correggi posizione'}</a>${has ? ` · <a href="#" onclick="mapUnplace(${i});return false" style="font-size:12px;color:#64748b">ripristina</a>` : ''}</div>`;
+        }
+        window.mapPlace = (i) => {
+            const loc = placeRegistry[i];
+            if (!loc || !mapState.map) return;
+            mapState.placing = loc;
+            mapState.map.closePopup();
+            mapState.map.getContainer().style.cursor = 'crosshair';
+            showToast('Tocca sulla mappa il punto esatto di «' + loc.split(',')[0] + '»');
+        };
+        window.mapUnplace = (i) => {
+            const loc = placeRegistry[i];
+            if (!loc) return;
+            delete geoManual[loc]; saveGeoManual();
+            delete geoMiss[loc]; delete geoQueued[loc];
+            if (mapState.map) mapState.map.closePopup();
+            refreshMap(false);
+        };
+        window.mapUseSuggest = (i) => {
+            const loc = placeRegistry[i];
+            const sg = loc && geoSuggest[loc];
+            if (!sg) return;
+            geoManual[loc] = [sg.lat, sg.lng]; saveGeoManual();
+            delete geoMiss[loc]; delete geoSuggest[loc];
+            refreshMap(false);
+            showToast('Posizione salvata');
+        };
 
         function queueGeocoding(acts) {
             acts.forEach(a => {
@@ -1347,6 +1524,7 @@
                 <div style="font-weight:600;font-size:13px">${escapeHtml(x.sub.name)}</div>
                 <div style="font-size:11px;color:#64748b;margin-bottom:2px">${escapeHtml(a.title)}</div>
                 <a href="${escapeHtml(href)}" target="_blank" rel="noopener" style="font-size:12px;color:#2563eb">Apri su Maps</a>
+                ${placeBtnHtml(q)}
             </div>`;
         }
 
@@ -1359,6 +1537,7 @@
                     <div style="font-size:11px;font-weight:700;color:${a.alt ? '#c2410c' : '#1d4ed8'}">${fmtMin(s.start)}–${fmtMin(s.end)}${a.alt ? ' · alternativa' : ''}</div>
                     <div style="font-weight:600;font-size:13px">${escapeHtml(a.title)}</div>
                     ${loc ? `<a href="${escapeHtml(mapsPlaceUrl(loc))}" target="_blank" rel="noopener" style="font-size:12px;color:#2563eb">Apri su Maps</a>` : ''}
+                    ${placeBtnHtml(loc)}
                 </div>`;
             }).join('') + '</div>';
         }
@@ -1415,21 +1594,26 @@
             st.stops.forEach(s => {
                 if (!s.coords && !s.subs.length) {
                     const loc = (s.act.location || '').trim();
-                    un.push({ time: (s.tag ? s.tag + ' · ' : '') + fmtMin(s.start), title: s.act.title, why: !loc ? 'nessun indirizzo' : (geoMiss[loc] ? 'posizione non trovata' : 'in ricerca…') });
+                    un.push({ loc, miss: !!(loc && geoMiss[loc]), time: (s.tag ? s.tag + ' · ' : '') + fmtMin(s.start), title: s.act.title, why: !loc ? 'nessun indirizzo' : (geoMiss[loc] ? (geoSuggest[loc] ? 'nome non trovato esattamente su OpenStreetMap' : 'posizione non trovata') : 'in ricerca…') });
                 }
                 s.subs.forEach(x => {
                     if (x.coords) return;
                     const q = subQuery(x.sub);
-                    un.push({ time: (x.tag ? x.tag + ' · ' : '') + (x.sub.time || fmtMin(s.start)), title: `${x.sub.name} (${s.act.title})`, why: safeUrl(q) ? 'link senza coordinate' : (geoMiss[q] ? 'posizione non trovata' : 'in ricerca…') });
+                    un.push({ loc: q, miss: !!geoMiss[q] || !!safeUrl(q), time: (x.tag ? x.tag + ' · ' : '') + (x.sub.time || fmtMin(s.start)), title: `${x.sub.name} (${s.act.title})`, why: safeUrl(q) ? 'link senza coordinate (usa un link lungo o le coordinate)' : (geoMiss[q] ? (geoSuggest[q] ? 'nome non trovato esattamente su OpenStreetMap' : 'posizione non trovata') : 'in ricerca…') });
                 });
             });
             const unEl = document.getElementById('map-unplaced');
             if (unEl) {
                 unEl.innerHTML = un.length ? `
-                    <details class="text-[11px] text-slate-600">
+                    <details class="text-[11px] text-slate-600" ${un.some(u => u.miss) ? 'open' : ''}>
                         <summary class="cursor-pointer select-none">ℹ️ ${un.length} ${un.length === 1 ? 'tappa' : 'tappe'} senza posizione sulla mappa</summary>
                         <div class="pt-1 space-y-0.5">
-                            ${un.map(u => `<p>${escapeHtml(u.time)} · ${escapeHtml(u.title)} <span class="text-slate-400">(${u.why})</span></p>`).join('')}
+                            ${un.map(u => {
+                                const i = u.loc ? placeIdx(u.loc) : -1;
+                                const sg = u.loc && geoSuggest[u.loc];
+                                const act = i < 0 ? '' : `<br><a href="#" onclick="mapPlace(${i});return false" class="text-blue-600 font-semibold">📌 posiziona a mano</a>${sg ? ` · <a href="#" onclick="mapUseSuggest(${i});return false" class="text-blue-600 font-semibold">usa «${escapeHtml((sg.label || '').split(',').slice(0, 2).join(',').slice(0, 50))}»</a>` : ''}`;
+                                return `<p>${escapeHtml(u.time)} · ${escapeHtml(u.title)} <span class="text-slate-400">(${u.why})</span>${act}</p>`;
+                            }).join('')}
                         </div>
                     </details>` : '';
             }
@@ -2067,6 +2251,17 @@ out center;`;
                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                 }).addTo(st.map);
                 st.layer = L.layerGroup().addTo(st.map);
+                st.map.on('click', (e) => {
+                    if (!st.placing) return;
+                    const loc = st.placing;
+                    st.placing = null;
+                    st.map.getContainer().style.cursor = '';
+                    geoManual[loc] = [+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)];
+                    saveGeoManual();
+                    delete geoMiss[loc]; delete geoSuggest[loc];
+                    showToast('Posizione salvata');
+                    refreshMap(false);
+                });
                 window.addEventListener('resize', () => st.map && st.map.invalidateSize());
                 initMetro();
                 ['mousedown', 'touchstart', 'wheel'].forEach(ev =>
@@ -2312,7 +2507,7 @@ out center;`;
         document.getElementById('activity-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const existingId = document.getElementById('act-id').value;
-            const id = existingId || 'act_' + Date.now();
+            const id = existingId || 'act_' + uid();
             const activity = {
                 id,
                 day: document.getElementById('act-day').value,
@@ -2373,7 +2568,7 @@ out center;`;
         document.getElementById('info-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const existingId = document.getElementById('info-id').value;
-            const id = existingId || 'info_' + Date.now();
+            const id = existingId || 'info_' + uid();
             const infoItem = {
                 id,
                 title: document.getElementById('info-title').value.trim(),
@@ -2410,14 +2605,30 @@ out center;`;
         document.getElementById('expense-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const existingId = document.getElementById('exp-id').value;
-            const id = existingId || 'exp_' + Date.now();
+            const id = existingId || 'exp_' + uid();
+            const mode = document.getElementById('exp-pp').dataset.mode === 'split' ? 'split' : 'pp';
+            const nA = parseInt(document.getElementById('exp-n-adults').value, 10) || 0;
+            const nK = parseInt(document.getElementById('exp-n-kids').value, 10) || 0;
+            const totalVal = parseFloat(document.getElementById('exp-cost').value) || 0;
+            let detail = null;
+            if (mode === 'split') {
+                // totale -> quota a testa: il totale resta quello scritto, il dettaglio a persona e' il risultato della divisione
+                const sh = computeSplit(totalVal, nA, nK, parseFloat(document.getElementById('exp-kid-pct').value));
+                if (sh && nA + nK >= 2) detail = { ppAdult: nA > 0 ? sh.adult : null, ppKid: nK > 0 ? sh.kid : null, nAdults: nA, nKids: nK, split: true };
+            } else {
+                const pA = parseFloat(document.getElementById('exp-p-adult').value);
+                const pK = parseFloat(document.getElementById('exp-p-kid').value);
+                if (!isNaN(pA) || !isNaN(pK)) detail = { ppAdult: isNaN(pA) ? null : pA, ppKid: isNaN(pK) ? null : pK, nAdults: nA, nKids: nK };
+            }
             const expItem = {
                 id,
                 title: document.getElementById('exp-title').value.trim(),
                 category: document.getElementById('exp-category').value,
-                cost: parseFloat(document.getElementById('exp-cost').value) || 0,
-                status: document.getElementById('exp-status').value
+                cost: totalVal,
+                status: document.getElementById('exp-status').value,
+                ...(detail || {})
             };
+            if (detail) { try { localStorage.setItem(GROUP_KEY, JSON.stringify({ a: nA, k: nK })); } catch (err) {} }
 
             if (isCloudMode && currentUser) {
                 await setDoc(getDocRef('spese_bucarest', id), expItem);
@@ -2670,6 +2881,98 @@ out center;`;
             lucide.createIcons();
         }
 
+        // ---- Spese: prezzo a persona (facoltativo) ----------------------------------------------
+        // Identificativo unico (ora + parte casuale): mantiene i prefissi act_/info_/exp_ usati dall'aggiornamento del piano
+        const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        const GROUP_KEY = 'exp_group_v1';
+        function loadGroup() {
+            try {
+                const g = JSON.parse(localStorage.getItem(GROUP_KEY) || 'null');
+                if (g && Number.isFinite(g.a) && Number.isFinite(g.k)) return g;
+            } catch (e) {}
+            return { a: 2, k: 0 };
+        }
+        const eur2 = v => `€ ${Number(v).toFixed(2)}`;
+        const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+        // Divide il totale tra adulti e bambini. "pct" = quanto paga un bambino rispetto a un adulto (100 = uguale).
+        function computeSplit(total, nA, nK, pct) {
+            const p = isNaN(pct) ? 100 : Math.min(100, Math.max(0, pct));
+            const weight = nA + nK * p / 100;
+            if (!(total >= 0) || weight <= 0) return null;
+            const adult = total / weight;
+            return { adult: Math.round(adult * 100) / 100, kid: Math.round(adult * p) / 100, pct: p };
+        }
+
+        window.setExpenseMode = (mode) => {
+            const pp = document.getElementById('exp-pp');
+            pp.dataset.mode = mode;
+            const base = 'py-1.5 rounded-md text-[11px] font-semibold transition ';
+            document.getElementById('exp-mode-pp').className = base + (mode === 'pp' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600');
+            document.getElementById('exp-mode-split').className = base + (mode === 'split' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600');
+            recalcExpenseTotal();
+        };
+
+        // Modalita' "Prezzo -> totale": il totale si calcola dai prezzi a persona.
+        // Modalita' "Totale -> a persona": il totale e' quello che scrivi e il programma calcola la quota a testa.
+        window.recalcExpenseTotal = () => {
+            const pp = document.getElementById('exp-pp');
+            const total = document.getElementById('exp-cost');
+            const note = document.getElementById('exp-pp-note');
+            const nA = parseInt(document.getElementById('exp-n-adults').value, 10) || 0;
+            const nK = parseInt(document.getElementById('exp-n-kids').value, 10) || 0;
+
+            if (pp.dataset.mode === 'split') {
+                total.readOnly = false;
+                total.classList.remove('bg-slate-100');
+                const res = document.getElementById('exp-split-result');
+                const t = parseFloat(total.value);
+                const pct = parseFloat(document.getElementById('exp-kid-pct').value);
+                const sh = computeSplit(t, nA, nK, pct);
+                if (isNaN(t)) {
+                    res.textContent = 'Inserisci prima l\u2019importo totale.';
+                    note.textContent = '';
+                } else if (!sh) {
+                    res.textContent = 'Indica quante persone siete.';
+                    note.textContent = '';
+                } else {
+                    let text;
+                    if (nA > 0 && nK > 0 && sh.pct !== 100) text = `Adulto ${eur2(sh.adult)} · Bambino ${eur2(sh.kid)}`;
+                    else text = `A testa ${eur2(nA > 0 ? sh.adult : sh.kid)}`;
+                    res.textContent = text;
+                    const sum = nA * sh.adult + nK * sh.kid;
+                    const rounding = Math.abs(sum - t) >= 0.005 ? ` Arrotondato al centesimo: la somma delle quote è ${eur2(sum)}.` : '';
+                    note.textContent = `${eur2(t)} diviso tra ${plural(nA + nK, 'persona', 'persone')}.${rounding}`;
+                }
+                return;
+            }
+
+            const pA = parseFloat(document.getElementById('exp-p-adult').value);
+            const pK = parseFloat(document.getElementById('exp-p-kid').value);
+            const usePP = !isNaN(pA) || !isNaN(pK);
+            if (usePP) {
+                const t = nA * (isNaN(pA) ? 0 : pA) + nK * (isNaN(pK) ? 0 : pK);
+                total.value = (Math.round(t * 100) / 100).toFixed(2);
+                total.readOnly = true;
+                total.classList.add('bg-slate-100');
+                const parts = [];
+                if (!isNaN(pA)) parts.push(`${plural(nA, 'adulto', 'adulti')} × ${eur2(pA)}`);
+                if (!isNaN(pK)) parts.push(`${plural(nK, 'bambino', 'bambini')} × ${eur2(pK)}`);
+                note.textContent = `Totale calcolato: ${parts.join(' + ')}. Svuota i prezzi per inserirlo a mano.`;
+            } else {
+                total.readOnly = false;
+                total.classList.remove('bg-slate-100');
+                note.textContent = 'Compila uno o entrambi i prezzi e l\u2019importo totale si calcola da solo. Se lasci vuoto, inserisci tu il totale.';
+            }
+        };
+
+        function expPerPersonText(e) {
+            const parts = [];
+            if (e.ppAdult != null && e.nAdults > 0) parts.push(`${plural(e.nAdults, 'adulto', 'adulti')} × ${eur2(e.ppAdult)}`);
+            if (e.ppKid != null && e.nKids > 0) parts.push(`${plural(e.nKids, 'bambino', 'bambini')} × ${eur2(e.ppKid)}`);
+            return parts.length ? (e.split ? 'Diviso: ' : '') + parts.join(' + ') : '';
+        }
+
         function renderExpenses() {
             const container = document.getElementById('expenses-container');
             if (state.expenses.length === 0) {
@@ -2687,6 +2990,7 @@ out center;`;
                         <span class="text-xs font-medium ${exp.status === 'Pagato' ? 'text-emerald-600' : 'text-amber-600'}">
                             ${exp.status === 'Pagato' ? '✅ Già Pagato' : '⏳ Da pagare'}
                         </span>
+                        ${expPerPersonText(exp) ? `<p class="text-[11px] text-slate-500 mt-0.5">${expPerPersonText(exp)}</p>` : ''}
                     </div>
                     <div class="flex items-center gap-3">
                         <span class="font-bold text-slate-800">€ ${Number(exp.cost).toFixed(2)}</span>
@@ -2807,6 +3111,32 @@ out center;`;
                     document.getElementById('exp-status').value = exp.status;
                 }
             }
+
+            // prezzo a persona: numeri di adulti/bambini ricordati dall'ultima volta, oppure quelli della spesa
+            const g = loadGroup();
+            document.getElementById('exp-n-adults').value = g.a;
+            document.getElementById('exp-n-kids').value = g.k;
+            document.getElementById('exp-kid-pct').value = 100;
+            const pp = document.getElementById('exp-pp');
+            pp.open = false;
+            let mode = 'pp';
+            if (id) {
+                const exp = state.expenses.find(e => e.id === id);
+                if (exp && (exp.ppAdult != null || exp.ppKid != null)) {
+                    document.getElementById('exp-n-adults').value = exp.nAdults ?? g.a;
+                    document.getElementById('exp-n-kids').value = exp.nKids ?? g.k;
+                    if (exp.split) {
+                        // spesa salvata come divisione: si riapre cosi', con il totale scritto da te (non ricalcolato)
+                        mode = 'split';
+                        if (exp.ppAdult > 0 && exp.ppKid != null) document.getElementById('exp-kid-pct').value = Math.round(exp.ppKid / exp.ppAdult * 100);
+                    } else {
+                        document.getElementById('exp-p-adult').value = exp.ppAdult ?? '';
+                        document.getElementById('exp-p-kid').value = exp.ppKid ?? '';
+                    }
+                    pp.open = true;
+                }
+            }
+            setExpenseMode(mode);
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
