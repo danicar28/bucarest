@@ -232,11 +232,15 @@
                         <span id="map-time-label" class="text-xl font-bold text-slate-800 tabular-nums leading-none">--:--</span>
                         <button onclick="mapNow()" class="text-xs font-semibold text-blue-600 hover:underline">Adesso</button>
                     </div>
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2.5">
                         <button onclick="mapFit()" class="text-xs font-semibold text-blue-600 hover:underline">Adatta</button>
                         <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
                             <input type="checkbox" id="map-filter-on" checked onchange="mapToggleFilter(this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-600">
                             Evidenzia
+                        </label>
+                        <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                            <input type="checkbox" id="map-subs-on" checked onchange="mapToggleSubs(this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-600">
+                            Sottotappe
                         </label>
                         <button id="panel-toggle" onclick="toggleMapPanel()" title="Riduci / espandi la barra" class="w-7 h-7 items-center justify-center rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">▾</button>
                     </div>
@@ -1276,7 +1280,7 @@
             "Parcul Cișmigiu, București": [44.4375, 26.0908]
         };
 
-        const mapState = { map: null, layer: null, day: null, minutes: 0, filterOn: true, minT: 480, maxT: 1320, stops: [], markers: [], userMoved: false };
+        const mapState = { map: null, layer: null, day: null, minutes: 0, filterOn: true, showSubs: (() => { try { return localStorage.getItem('map_show_subs') !== '0'; } catch (e) { return true; } })(), minT: 480, maxT: 1320, stops: [], markers: [], userMoved: false };
         // Cache v2: dalla v1 tengo solo gli indirizzi con numero civico; i nomi senza indirizzo
         // (es. "Pasajul Victoria") vengono ricontrollati con la nuova ricerca più rigorosa.
         const geoCache = (() => {
@@ -1562,7 +1566,7 @@
             const pushPt = c => { const last = route[route.length - 1]; if (!last || last[0] !== c[0] || last[1] !== c[1]) route.push(c); };
             st.stops.filter(s => !s.act.alt).forEach(s => {
                 if (s.coords) pushPt(s.coords);
-                s.subs.forEach(x => { if (x.coords) pushPt(x.coords); });
+                if (st.showSubs) s.subs.forEach(x => { if (x.coords) pushPt(x.coords); });
             });
             if (route.length > 1) L.polyline(route, { color: '#2563eb', weight: 4, opacity: 0.5 }).addTo(st.layer);
 
@@ -1582,7 +1586,7 @@
 
             // Piccoli marker per le tappe interne dei tour (es. 5.1, 5.2, ...)
             st.stops.forEach(s => s.subs.forEach(x => {
-                if (!x.coords) return;
+                if (!st.showSubs || !x.coords) return;
                 const icon = L.divIcon({ className: '', html: `<div class="mk mk-sub ${s.act.alt ? 'mk-alt' : 'mk-main'}">${x.tag}</div>`, iconSize: [0, 0], popupAnchor: [0, -12] });
                 const m = L.marker(x.coords, { icon }).addTo(st.layer);
                 m.bindPopup(subPopupHtml(x));
@@ -1597,7 +1601,7 @@
                     un.push({ loc, miss: !!(loc && geoMiss[loc]), time: (s.tag ? s.tag + ' · ' : '') + fmtMin(s.start), title: s.act.title, why: !loc ? 'nessun indirizzo' : (geoMiss[loc] ? (geoSuggest[loc] ? 'nome non trovato esattamente su OpenStreetMap' : 'posizione non trovata') : 'in ricerca…') });
                 }
                 s.subs.forEach(x => {
-                    if (x.coords) return;
+                    if (!st.showSubs || x.coords) return;
                     const q = subQuery(x.sub);
                     un.push({ loc: q, miss: !!geoMiss[q] || !!safeUrl(q), time: (x.tag ? x.tag + ' · ' : '') + (x.sub.time || fmtMin(s.start)), title: `${x.sub.name} (${s.act.title})`, why: safeUrl(q) ? 'link senza coordinate (usa un link lungo o le coordinate)' : (geoMiss[q] ? (geoSuggest[q] ? 'nome non trovato esattamente su OpenStreetMap' : 'posizione non trovata') : 'in ricerca…') });
                 });
@@ -1699,6 +1703,13 @@
         window.mapNow = () => {
             const n = bucharestNow();
             mapSetTime(n.h * 60 + n.min);
+        };
+
+        window.mapToggleSubs = (on) => {
+            mapState.showSubs = !!on;
+            try { localStorage.setItem('map_show_subs', on ? '1' : '0'); } catch (e) {}
+            if (mapState.map) mapState.map.closePopup();
+            refreshMap(false);
         };
 
         window.mapToggleFilter = (on) => {
@@ -2244,6 +2255,8 @@ out center;`;
                 return;
             }
             msg.classList.add('hidden');
+            const subsCb = document.getElementById('map-subs-on');
+            if (subsCb) subsCb.checked = st.showSubs;
             if (!st.map) {
                 st.map = L.map('map-canvas').setView([BUCHAREST.lat, BUCHAREST.lon], 12);
                 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
